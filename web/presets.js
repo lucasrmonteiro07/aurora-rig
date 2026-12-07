@@ -23,27 +23,107 @@ const pa = ({ vol = 90, cab = 1, time = 40, space = 0, mod = 0, antifb = 2, comp
 });
 
 export const STARTER = [
-  // guitarra
-  { model: "guitar", name: "Limpo cristalino", tags: ["limpo", "pop", "worship"], params: p(0, 1, 10, 90, 2, 6, 18, 25, 12, 3) },
-  { model: "guitar", name: "Funk limpo", tags: ["limpo", "funk"], params: p(1, 1, 12, 92, 1, 2) },
-  { model: "guitar", name: "Blues crocante", tags: ["blues", "crunch"], params: p(2, 3, 8, 88, 3, 5) },
-  { model: "guitar", name: "Rock clássico", tags: ["rock", "crunch"], params: p(3, 4, 9, 86, 4, 4, 10, 20, 9) },
-  { model: "guitar", name: "Solo com delay", tags: ["solo", "rock"], params: p(4, 5, 10, 90, 5, 5, 35, 45, 16) },
-  { model: "guitar", name: "Hard rock", tags: ["rock", "distorção"], params: p(5, 6, 9, 84, 6, 3) },
-  { model: "guitar", name: "Metal moderno", tags: ["metal", "distorção"], params: p(8, 7, 11, 80, 8, 2) },
-  { model: "guitar", name: "Indie phaser", tags: ["indie", "modulação"], params: p(2, 3, 9, 88, 3, 6, 0, 30, 10, 12) },
-  { model: "guitar", name: "Ambiente", tags: ["ambiente", "worship"], params: p(0, 0, 9, 88, 2, 12, 60, 70, 24, 2) },
-  // baixo (knobs do Baixo: COMP, BASS, MID, TREB, BOOST)
-  { model: "bass", name: "Baixo limpo redondo", tags: ["limpo", "pop"], params: pb({ comp: 2, bass: 76, mid: 60, treb: 56 }) },
-  { model: "bass", name: "Slap brilhante", tags: ["slap", "funk"], params: pb({ comp: 6, bass: 72, mid: 46, treb: 92, boost: 10 }) },
-  { model: "bass", name: "Rock com drive", tags: ["rock", "drive"], params: pb({ comp: 3, bass: 76, mid: 76, treb: 70, boost: 90 }) },
-  { model: "bass", name: "Ganho no máximo", tags: ["pesado", "stoner"], params: pb({ comp: 3, bass: 90, mid: 52, treb: 72, boost: 127, vol: 84 }) },
-  { model: "bass", name: "Ambiente", tags: ["ambiente", "worship"], params: pb({ comp: 3, bass: 70, mid: 60, treb: 64, space: 18, time: 60 }) },
-  // violão (knobs do AC: ANTI FB, COMP, BASS, MID, TREB)
-  { model: "acoustic", name: "Violão natural", tags: ["limpo", "mpb"], params: pa({ comp: 2, bass: 60, mid: 64, treb: 70 }) },
-  { model: "acoustic", name: "Dedilhado com sala", tags: ["ambiente", "worship"], params: pa({ comp: 3, bass: 62, mid: 60, treb: 72, space: 12, time: 50 }) },
-  { model: "acoustic", name: "Palco sem microfonia", tags: ["ao vivo", "palco"], params: pa({ antifb: 6, comp: 4, bass: 52, mid: 66, treb: 66 }) },
-  { model: "acoustic", name: "Batida brilhante", tags: ["pop", "batida"], params: pa({ comp: 5, bass: 56, mid: 54, treb: 84 }) },
+  // ===== guitarra =====
+  // Jazz
+  { model: "guitar", name: "Jazz quente de hollow", genre: "Jazz", tags: ["jazz", "limpo", "quente"], params: p(1, 0, 5, 90, 1, 3) },
+  { model: "guitar", name: "Jazz com chorus suave", genre: "Jazz", tags: ["jazz", "limpo", "chorus"], params: p(1, 1, 6, 90, 1, 4, 0, 30, 10, 1) },
+  { model: "guitar", name: "Jazz fusion com delay", genre: "Jazz", tags: ["fusion", "solo", "delay"], params: p(3, 2, 8, 88, 4, 4, 25, 30, 12) },
+  // Blues
+  { model: "guitar", name: "Blues crocante", genre: "Blues", tags: ["blues", "crunch"], params: p(2, 3, 8, 88, 3, 5) },
+  { model: "guitar", name: "Blues de Chicago", genre: "Blues", tags: ["blues", "crunch", "vintage"], params: p(2, 3, 7, 88, 1, 4) },
+  { model: "guitar", name: "Blues do Texas", genre: "Blues", tags: ["blues", "drive", "solo"], params: p(3, 4, 9, 88, 3, 3) },
+  { model: "guitar", name: "Blues lento com eco", genre: "Blues", tags: ["blues", "solo", "delay"], params: p(3, 3, 7, 90, 2, 6, 20, 30, 14) },
+  // Rock
+  { model: "guitar", name: "Rock clássico", genre: "Rock", tags: ["rock", "crunch"], params: p(3, 4, 9, 86, 4, 4, 10, 20, 9) },
+  { model: "guitar", name: "Solo com delay", genre: "Rock", tags: ["solo", "rock", "delay"], params: p(4, 5, 10, 90, 5, 5, 35, 45, 16) },
+  { model: "guitar", name: "Hard rock", genre: "Rock", tags: ["rock", "distorção"], params: p(5, 6, 9, 84, 6, 3) },
+  // Metal
+  { model: "guitar", name: "Metal moderno", genre: "Metal", tags: ["metal", "distorção"], params: p(8, 7, 11, 80, 8, 2) },
+  { model: "guitar", name: "Djent seco e apertado", genre: "Metal", tags: ["metal", "djent", "seco"], params: p(8, 7, 10, 80, 7, 1) },
+  { model: "guitar", name: "Thrash cortante", genre: "Metal", tags: ["metal", "thrash", "agudo"], params: p(6, 7, 12, 82, 6, 2) },
+  { model: "guitar", name: "Doom arrastado", genre: "Metal", tags: ["metal", "doom", "grave"], params: p(7, 7, 5, 82, 8, 5) },
+  // Funk e soul
+  { model: "guitar", name: "Funk limpo", genre: "Funk e soul", tags: ["limpo", "funk"], params: p(1, 1, 12, 92, 1, 2) },
+  { model: "guitar", name: "Chicken scratch brilhante", genre: "Funk e soul", tags: ["funk", "limpo", "brilhante"], params: p(1, 1, 13, 92, 1, 1) },
+  { model: "guitar", name: "Funk com phaser de wah", genre: "Funk e soul", tags: ["funk", "soul", "phaser"], params: p(1, 2, 12, 90, 1, 2, 0, 30, 10, 14) },
+  // Pop
+  { model: "guitar", name: "Limpo cristalino", genre: "Pop", tags: ["limpo", "pop", "chorus"], params: p(0, 1, 10, 90, 2, 6, 18, 25, 12, 3) },
+  { model: "guitar", name: "Pop crunch de refrão", genre: "Pop", tags: ["pop", "crunch"], params: p(5, 2, 11, 90, 4, 5, 22, 25, 12, 2) },
+  // Country
+  { model: "guitar", name: "Twang country com slapback", genre: "Country", tags: ["country", "twang", "slapback"], params: p(1, 1, 13, 90, 1, 2, 30, 8, 3) },
+  { model: "guitar", name: "Chicken pickin' estalado", genre: "Country", tags: ["country", "brilhante", "slapback"], params: p(1, 2, 14, 90, 1, 1, 28, 5, 2) },
+  // MPB e bossa
+  { model: "guitar", name: "Bossa limpa e macia", genre: "MPB e bossa", tags: ["bossa", "limpo", "suave"], params: p(1, 0, 6, 88, 1, 3, 0, 30, 10, 1) },
+  { model: "guitar", name: "MPB com chorus leve", genre: "MPB e bossa", tags: ["mpb", "limpo", "chorus"], params: p(0, 1, 8, 90, 2, 4, 0, 30, 10, 2) },
+  // Gospel e worship
+  { model: "guitar", name: "Worship com delay longo", genre: "Gospel e worship", tags: ["worship", "limpo", "delay"], params: p(0, 1, 10, 90, 2, 9, 45, 55, 22) },
+  { model: "guitar", name: "Gospel drive de solo", genre: "Gospel e worship", tags: ["gospel", "solo", "drive"], params: p(3, 3, 10, 88, 4, 5, 25, 35, 13) },
+  // Reggae
+  { model: "guitar", name: "Skank de reggae", genre: "Reggae", tags: ["reggae", "limpo", "brilhante"], params: p(1, 0, 12, 90, 1, 2) },
+  { model: "guitar", name: "Dub com eco", genre: "Reggae", tags: ["reggae", "dub", "delay"], params: p(1, 1, 9, 90, 1, 4, 45, 70, 20) },
+  // Indie e alternativo
+  { model: "guitar", name: "Indie phaser", genre: "Indie e alternativo", tags: ["indie", "modulação"], params: p(2, 3, 9, 88, 3, 6, 0, 30, 10, 12) },
+  { model: "guitar", name: "Indie jangle com chorus", genre: "Indie e alternativo", tags: ["indie", "jangle", "chorus"], params: p(1, 2, 12, 90, 1, 4, 15, 20, 8, 2) },
+  // Ambiente
+  { model: "guitar", name: "Ambiente", genre: "Ambiente", tags: ["ambiente", "worship"], params: p(0, 0, 9, 88, 2, 12, 60, 70, 24, 2) },
+  { model: "guitar", name: "Shoegaze com phaser", genre: "Ambiente", tags: ["shoegaze", "phaser", "reverb"], params: p(7, 4, 8, 86, 3, 15, 70, 90, 28, 12) },
+  { model: "guitar", name: "Nuvem de delay", genre: "Ambiente", tags: ["ambiente", "delay", "reverb"], params: p(0, 0, 8, 88, 2, 14, 80, 85, 30) },
+  // Sertanejo
+  { model: "guitar", name: "Sertanejo limpo com chorus", genre: "Sertanejo", tags: ["sertanejo", "limpo", "chorus"], params: p(1, 1, 11, 90, 1, 4, 15, 20, 9, 2) },
+  { model: "guitar", name: "Sertanejo com crunch", genre: "Sertanejo", tags: ["sertanejo", "crunch"], params: p(5, 3, 10, 88, 3, 4, 15, 20, 10) },
+  // Punk
+  { model: "guitar", name: "Punk rápido e sujo", genre: "Punk", tags: ["punk", "distorção"], params: p(6, 6, 11, 86, 6, 2) },
+  { model: "guitar", name: "Pop punk", genre: "Punk", tags: ["punk", "pop", "distorção"], params: p(8, 5, 11, 86, 7, 2) },
+
+  // ===== baixo (knobs do Baixo: COMP, BASS, MID, TREB, BOOST) =====
+  // Jazz
+  { model: "bass", name: "Jazz fretless quente", genre: "Jazz", tags: ["jazz", "quente", "macio"], params: pb({ comp: 2, bass: 80, mid: 70, treb: 40, space: 6, time: 30 }) },
+  // Funk e soul
+  { model: "bass", name: "Slap brilhante", genre: "Funk e soul", tags: ["slap", "funk"], params: pb({ comp: 6, bass: 72, mid: 46, treb: 92, boost: 10 }) },
+  { model: "bass", name: "Motown de dedo", genre: "Funk e soul", tags: ["soul", "dedo", "vintage"], params: pb({ comp: 4, bass: 84, mid: 66, treb: 44 }) },
+  // Pop
+  { model: "bass", name: "Baixo limpo redondo", genre: "Pop", tags: ["limpo", "pop"], params: pb({ comp: 2, bass: 76, mid: 60, treb: 56 }) },
+  // Rock
+  { model: "bass", name: "Rock com drive", genre: "Rock", tags: ["rock", "drive"], params: pb({ comp: 3, bass: 76, mid: 76, treb: 70, boost: 90 }) },
+  // Metal
+  { model: "bass", name: "Ganho no máximo", genre: "Metal", tags: ["pesado", "stoner"], params: pb({ comp: 3, bass: 90, mid: 52, treb: 72, boost: 127, vol: 84 }) },
+  { model: "bass", name: "Metal com médio cortante", genre: "Metal", tags: ["metal", "drive", "médio"], params: pb({ comp: 4, bass: 78, mid: 84, treb: 88, boost: 110 }) },
+  // Punk
+  { model: "bass", name: "Punk de palheta com boost", genre: "Punk", tags: ["punk", "palheta", "drive"], params: pb({ comp: 3, bass: 72, mid: 78, treb: 84, boost: 80 }) },
+  // Reggae
+  { model: "bass", name: "Dub bem grave", genre: "Reggae", tags: ["reggae", "dub", "grave"], params: pb({ comp: 4, bass: 110, mid: 44, treb: 30 }) },
+  // Gospel e worship
+  { model: "bass", name: "Gospel encorpado", genre: "Gospel e worship", tags: ["gospel", "slap", "grave"], params: pb({ comp: 5, bass: 80, mid: 58, treb: 80, boost: 15 }) },
+  // Ambiente
+  { model: "bass", name: "Ambiente", genre: "Ambiente", tags: ["ambiente", "worship"], params: pb({ comp: 3, bass: 70, mid: 60, treb: 64, space: 18, time: 60 }) },
+  // MPB e bossa
+  { model: "bass", name: "MPB macio", genre: "MPB e bossa", tags: ["mpb", "bossa", "macio"], params: pb({ comp: 3, bass: 76, mid: 62, treb: 52, space: 4, time: 25 }) },
+  // Sertanejo
+  { model: "bass", name: "Sertanejo firme", genre: "Sertanejo", tags: ["sertanejo", "comprimido"], params: pb({ comp: 4, bass: 80, mid: 64, treb: 62 }) },
+  // Country
+  { model: "bass", name: "Country de palheta", genre: "Country", tags: ["country", "palheta"], params: pb({ comp: 3, bass: 70, mid: 68, treb: 76 }) },
+
+  // ===== violão (knobs do AC: ANTI FB, COMP, BASS, MID, TREB) =====
+  // MPB e bossa
+  { model: "acoustic", name: "Violão natural", genre: "MPB e bossa", tags: ["limpo", "mpb"], params: pa({ comp: 2, bass: 60, mid: 64, treb: 70 }) },
+  { model: "acoustic", name: "Bossa de nylon", genre: "MPB e bossa", tags: ["bossa", "nylon", "suave"], params: pa({ comp: 2, bass: 66, mid: 62, treb: 58, space: 4, time: 25 }) },
+  // Gospel e worship
+  { model: "acoustic", name: "Dedilhado com sala", genre: "Gospel e worship", tags: ["ambiente", "worship"], params: pa({ comp: 3, bass: 62, mid: 60, treb: 72, space: 12, time: 50 }) },
+  { model: "acoustic", name: "Worship de sala grande", genre: "Gospel e worship", tags: ["worship", "batida", "reverb"], params: pa({ comp: 4, bass: 60, mid: 58, treb: 74, space: 20, time: 70 }) },
+  // Pop
+  { model: "acoustic", name: "Palco sem microfonia", genre: "Pop", tags: ["ao vivo", "palco"], params: pa({ antifb: 6, comp: 4, bass: 52, mid: 66, treb: 66 }) },
+  { model: "acoustic", name: "Batida brilhante", genre: "Pop", tags: ["pop", "batida"], params: pa({ comp: 5, bass: 56, mid: 54, treb: 84 }) },
+  // Country
+  { model: "acoustic", name: "Batida country", genre: "Country", tags: ["country", "batida"], params: pa({ comp: 5, bass: 58, mid: 60, treb: 82 }) },
+  { model: "acoustic", name: "Folk de quintal", genre: "Country", tags: ["folk", "dedilhado"], params: pa({ comp: 3, bass: 64, mid: 60, treb: 70, space: 8, time: 35 }) },
+  // Blues
+  { model: "acoustic", name: "Blues de slide", genre: "Blues", tags: ["blues", "slide"], params: pa({ comp: 3, bass: 66, mid: 72, treb: 62, space: 5, time: 30 }) },
+  // Indie e alternativo
+  { model: "acoustic", name: "Fingerstyle detalhado", genre: "Indie e alternativo", tags: ["fingerstyle", "dedilhado", "indie"], params: pa({ comp: 3, bass: 60, mid: 62, treb: 78, space: 6, time: 30 }) },
+  // Sertanejo
+  { model: "acoustic", name: "Sertanejo de viola", genre: "Sertanejo", tags: ["sertanejo", "batida", "brilhante"], params: pa({ antifb: 3, comp: 5, bass: 54, mid: 62, treb: 86 }) },
+  // Reggae
+  { model: "acoustic", name: "Reggae acústico", genre: "Reggae", tags: ["reggae", "batida"], params: pa({ comp: 4, bass: 58, mid: 56, treb: 80 }) },
 ];
 
 // ---------------------------------------------------------------------------

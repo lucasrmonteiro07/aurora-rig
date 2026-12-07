@@ -82,3 +82,47 @@ console.log("ok — IR: setor, bloco ao vivo, WAV, reamostragem e corte conferid
   if (ps.volume !== 0.5 || ps.presence.join() !== "1,0,0,0") throw new Error("cabeçalho com lixo foi aceito");
   console.log("ok — IR: NaN/Inf, corte de IR pouco maior e cabeçalho com lixo");
 }
+
+// fase mínima, silêncio no início, reamostragem e canal
+{
+  const sr = 48000, n = 4800; // IR longa (100 ms) com o pico atrasado: a fase linear perde energia no corte
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = i - 300; x[i] = t < 0 ? 0 : Math.exp(-t / 1200) * Math.sin(t / 7); }
+  const lin = IR.prepareIr({ samples: x, sampleRate: sr, channels: 1 }, { trimSilence: false });
+  const mp = IR.prepareIr({ samples: x, sampleRate: sr, channels: 1 }, { trimSilence: false, minPhase: true });
+  assert.ok(mp.keptPct > lin.keptPct, `fase mínima deveria guardar mais energia (${mp.keptPct} vs ${lin.keptPct})`);
+  assert.equal(mp.keptLinear, lin.keptPct);
+  const trimmed = IR.prepareIr({ samples: x, sampleRate: sr, channels: 1 });
+  assert.ok(trimmed.trimmedMs > 6 && trimmed.trimmedMs < 6.4, `silêncio cortado: ${trimmed.trimmedMs} ms`);
+  assert.ok(trimmed.samples.every(Number.isFinite) && mp.samples.every(Number.isFinite));
+
+  // seno de 1 kHz a 44,1 kHz continua 1 kHz a 48 kHz, com a mesma amplitude
+  const s44 = new Float32Array(4410).map((_, i) => 0.5 * Math.sin((2 * Math.PI * 1000 * i) / 44100));
+  const r = IR.resample(s44, 44100);
+  assert.ok(Math.abs(r.length - 4800) <= 1);
+  let err = 0;
+  for (let i = 200; i < 4600; i++) err = Math.max(err, Math.abs(r[i] - 0.5 * Math.sin((2 * Math.PI * 1000 * i) / 48000)));
+  assert.ok(err < 0.01, `reamostragem distorceu o seno (erro ${err})`);
+
+  // WAV estéreo: canal esquerdo, direito ou misturado
+  const L = new Float32Array(64).fill(0.25), R = new Float32Array(64).fill(-0.75);
+  const pcm = new Uint8Array(44 + 64 * 4);
+  const v = new DataView(pcm.buffer);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + 256, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, 48000, true); v.setUint32(28, 48000 * 4, true);
+  v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, 256, true);
+  for (let i = 0; i < 64; i++) { v.setInt16(44 + i * 4, L[i] * 32767, true); v.setInt16(46 + i * 4, R[i] * 32767, true); }
+  const near = (a, b) => Math.abs(a - b) < 1e-3;
+  assert.ok(near(IR.decodeWav(pcm, { channel: "left" }).samples[10], 0.25));
+  assert.ok(near(IR.decodeWav(pcm, { channel: "right" }).samples[10], -0.75));
+  assert.ok(near(IR.decodeWav(pcm).samples[10], -0.25));
+  assert.equal(IR.decodeWav(pcm).channels, 2);
+
+  // cauda FF: só os 2056 bytes vão para o pedal; cauda zero: o setor inteiro
+  const ff = IR.buildSector(new Float32Array(512).fill(0.1), { presence: [1, 0, 0, 0], tail: 0xff });
+  assert.equal(IR.writeLength(ff), 2056);
+  assert.equal(IR.tailOf(ff), 0xff);
+  assert.equal(IR.tailOf(IR.buildSector(new Float32Array(512).fill(0.1))), 0);
+  console.log("ok — IR: fase mínima, silêncio, reamostragem, canais e cauda");
+}

@@ -140,6 +140,12 @@ export class CubeClient extends EventTarget {
     return out;
   }
 
+  /** Informação do aparelho: versão, chip e onde ficam os gabinetes na flash. */
+  async deviceInfo() {
+    const { memory, address, length } = IR.DEVICE_INFO;
+    return IR.parseDeviceInfo(await this.readMemory(memory, address, length));
+  }
+
   erase(mem, addr) {
     return this.exchange(IR.eraseRequest(mem, addr), `erase ${mem}:${addr.toString(16)}`,
       (m) => (m.kind === "ack" ? m.accepted : undefined), 5000);
@@ -154,13 +160,23 @@ export class CubeClient extends EventTarget {
    * Grava o setor do gabinete: apaga, escreve em blocos de 128 bytes e lê tudo de volta.
    * Devolve true só se o que voltou é idêntico ao que foi gravado.
    */
-  async writeIrSector(cab, sector, onProgress) {
+  async writeIrSector(cab, sector, onProgress, expectModel) {
     if (sector.length !== IR.IR_SECTOR) throw new Error("setor precisa ter 4096 bytes");
     const base = IR.irAddress(cab);
-    const steps = IR.IR_SECTOR / IR.IR_WRITE_CHUNK;
     this.flashing = true;
     try {
     await this.identify(); // resposta única: garante que nenhum ack antigo confirme o apagamento
+    // O próprio pedal diz onde ficam os gabinetes. Se não bater com o endereço que vamos apagar, não grava.
+    const info = await this.deviceInfo();
+    if (!info || info.irBase !== IR.IR_ROM_BASE) {
+      throw new Error(`o pedal informou os gabinetes em 0x${(info?.irBase ?? 0).toString(16)}, não em 0x${IR.IR_ROM_BASE.toString(16)}; nada foi gravado`);
+    }
+    // E diz qual é a versão (chip): gravar com a versão errada escolhida no app ficaria no endereço de outra.
+    if (expectModel) {
+      const chipModel = IR.CHIP_MODEL[info.chip];
+      if (!chipModel) throw new Error(`o pedal não se identificou como uma versão conhecida (chip ${info.chip}); nada foi gravado`);
+      if (chipModel !== expectModel) throw new Error(`o pedal é da versão ${chipModel === "acoustic" ? "Violão" : "Guitarra"}, mas o app está em outra; escolha a versão certa no topo. Nada foi gravado`);
+    }
     onProgress?.("apagando", 0);
     await this.erase(IR.IR_ROM_MEMORY, base);
     await sleep(300);
@@ -168,8 +184,11 @@ export class CubeClient extends EventTarget {
     // o gabinete que estava lá continua inteiro.
     const head = await this.readMemory(IR.IR_ROM_MEMORY, base, P.MAX_READ_BYTES);
     if (!head.every((b) => b === 0xff)) throw new Error("o pedal não apagou o gabinete; nada foi gravado");
-    for (let o = 0, n = 0; o < IR.IR_SECTOR; o += IR.IR_WRITE_CHUNK, n++) {
-      await this.writeMemory(IR.IR_ROM_MEMORY, base + o, Array.from(sector.subarray(o, o + IR.IR_WRITE_CHUNK)), 3000);
+    // Só até o último byte útil: com o resto apagado (0xFF) são 17 blocos, como o CubeSuite.
+    const total = IR.writeLength(sector);
+    const steps = Math.ceil(total / IR.IR_WRITE_CHUNK);
+    for (let o = 0, n = 0; o < total; o += IR.IR_WRITE_CHUNK, n++) {
+      await this.writeMemory(IR.IR_ROM_MEMORY, base + o, Array.from(sector.subarray(o, Math.min(total, o + IR.IR_WRITE_CHUNK))), 3000);
       onProgress?.("gravando", (n + 1) / steps);
       await sleep(40);
     }
@@ -264,6 +283,7 @@ export class SimClient extends CubeClient {
   async connect() { this.output = { sim: true }; this.name = "SIMULADOR"; this.log("info", "modo simulação"); return this.name; }
   disconnect() { const was = !!this.output; this.output = null; if (was) this.dispatchEvent(new CustomEvent("disconnected")); }
   async identify() { return "SIMULADOR"; }
+  async deviceInfo() { return { version: 1, chip: 0, irBase: IR.IR_ROM_BASE, raw: [], sim: true }; }
   async readMemory(mem, addr, len) { await sleep(60); this.log("in", `sim read ${addr.toString(16)}+${len}`); return this.mem.slice(addr, addr + len); }
   async writeMemory(mem, addr, data) {
     await sleep(15);

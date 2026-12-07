@@ -72,7 +72,21 @@ func servidor() http.Handler {
 	sub, _ := fs.Sub(webFS, "web")
 	files := http.FileServer(http.FS(sub))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache")
+		// só atende a própria janela: outro site no navegador não alcança o app (DNS rebinding)
+		if r.Host != addr && r.Host != "localhost:47821" {
+			http.Error(w, "acesso negado", http.StatusForbidden)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "método não permitido", http.StatusMethodNotAllowed)
+			return
+		}
+		h := w.Header()
+		h.Set("Cache-Control", "no-cache")
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("X-Frame-Options", "DENY")
 		if r.URL.Path == "/ping" { // versões antigas da página chamam
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -81,8 +95,10 @@ func servidor() http.Handler {
 	})
 }
 
-// liberarMIDI: o pedal é editado por Web MIDI com SysEx. Libera sem perguntar, só nesta janela
-// (ela só abre a interface embutida no próprio .exe). Tipo 11 = MIDI_SYSTEM_EXCLUSIVE_MESSAGES.
+// liberarMIDI: o pedal é editado por Web MIDI com SysEx (tipo 11 = MIDI_SYSTEM_EXCLUSIVE_MESSAGES).
+// Atenção: a go-webview2 usada não lê o tipo da permissão pedida (passa 0 no lugar do ponteiro), então isto hoje
+// não tem efeito e o WebView2 pergunta uma vez e lembra a resposta. Não trocar por "permitir tudo": liberaria
+// também câmera, microfone e o resto sem perguntar.
 func liberarMIDI(w webview2.WebView) {
 	v := reflect.ValueOf(w).Elem().FieldByName("browser")
 	if !v.IsValid() {

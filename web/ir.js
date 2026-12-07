@@ -1,8 +1,9 @@
 // IR dos gabinetes (IR CAB 1–8) da CUBE Baby: formato da memória e conversão de WAV.
 // Mapa conferido no tráfego do programa oficial (CubeSuite):
 // - Flash: memória 0, setor de 4096 bytes por gabinete em 0x69000 + (gabinete-1)×0x1000.
-//   Setor = 4 bytes de "presença" + float32 volume + 512 amostras float32 (48 kHz) + zeros.
-//   O CubeSuite grava 2056 bytes (cabeçalho + 512 amostras); o resto do setor fica em zero.
+//   Setor = 4 bytes de "presença" + float32 "distância" + 512 amostras float32 (48 kHz).
+//   O CubeSuite grava só esses 2056 bytes (o resto fica apagado, 0xFF); o app segue o setor que já está lá.
+// - Memória 0, 0x2100: informação do aparelho (5 × u32: versão, chip, …, base dos gabinetes 0x69000).
 // - RAM do IR ativo: memória 4, flag em 0x764, dados em 0x768 (float32 volume + 512 amostras).
 //   Escrever aqui muda o som na hora, sem gravar: some ao trocar de gabinete ou desligar.
 // - Trocar o knob IR CAB recarrega da flash o setor do gabinete escolhido.
@@ -54,8 +55,10 @@ export function parseSector(sector) {
  * Monta o setor de 4096 bytes. `presence` vem do setor que estava lá (mantém o que o pedal espera:
  * 01 00 00 00 nos de fábrica); `volume` também (0,5 é o que o CubeSuite usa).
  */
-export function buildSector(samples, { presence = [0, 0, 0, 0], volume = 0.5 } = {}) {
-  const sector = new Uint8Array(IR_SECTOR); // resto em zero: setor apagado fica 0xFF, que é ruído/silêncio
+export function buildSector(samples, { presence = [0, 0, 0, 0], volume = 0.5, tail = 0 } = {}) {
+  // tail: como fica o resto do setor. 0xFF = só os 2056 bytes são gravados (como o CubeSuite);
+  // 0 = setor inteiro gravado. O app copia o padrão do setor que já está no pedal.
+  const sector = new Uint8Array(IR_SECTOR).fill(tail === 0xff ? 0xff : 0);
   if (!(volume > 0 && volume <= 1)) throw new Error("volume da IR fora da faixa");
   sector.set(presence.slice(0, 4), 0);
   const v = new DataView(sector.buffer);
@@ -81,7 +84,7 @@ export function livePayload(samples, volume = 0.5) {
 const tag = (v, o) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
 
 /** WAV PCM 16/24/32 ou float 32, qualquer taxa, mono ou estéreo (vira mono pela média). */
-export function decodeWav(bytes) {
+export function decodeWav(bytes, { channel = "mix" } = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   if (u8.length < 44 || tag(v, 0) !== "RIFF" || tag(v, 8) !== "WAVE") throw new Error("não é um arquivo WAV");
@@ -114,9 +117,13 @@ export function decodeWav(bytes) {
   if (!read) throw new Error(`formato de WAV não suportado (${bits} bits, tipo ${format})`);
   const mono = new Float32Array(frames);
   for (let i = 0, p = data.o; i < frames; i++) {
-    let sum = 0;
-    for (let c = 0; c < channels; c++, p += stride) sum += read(p);
-    mono[i] = Number.isFinite(sum) ? sum / channels : 0; // NaN/Inf de exportação quebrada viram silêncio
+    let sum = 0, n = 0;
+    for (let c = 0; c < channels; c++, p += stride) {
+      if (channel === "left" && c !== 0) continue;
+      if (channel === "right" && c !== Math.min(1, channels - 1)) continue;
+      sum += read(p); n++;
+    }
+    mono[i] = Number.isFinite(sum) ? sum / n : 0; // NaN/Inf de exportação quebrada viram silêncio
   }
   return { sampleRate, channels, bits, samples: mono };
 }
@@ -134,38 +141,111 @@ export function encodeWav(samples, sampleRate = IR_SR) {
   return new Uint8Array(buf);
 }
 
+// ---------------------------------------------------------------- FFT (radix 2, in-place)
+export function fft(re, im, inverse = false) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = ((inverse ? 2 : -2) * Math.PI) / len;
+    const wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+      }
+    }
+  }
+  if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+
 /**
- * WAV → 512 amostras a 48 kHz prontas para o pedal:
- * reamostra (interpolação linear, com filtro simples ao reduzir a taxa), corta em 512,
- * suaviza o fim (sem "clique" no corte) e normaliza o pico em 1,0 como o CubeSuite faz.
+ * Fase mínima (cepstro real): mesma resposta em frequência, com a energia puxada para o começo.
+ * Assim uma IR longa perde muito menos ao ser cortada nos 512 pontos do pedal.
  */
-export function prepareIr(decoded, { normalize = true } = {}) {
+export function minimumPhase(x) {
+  let n = 1024;
+  while (n < 4 * x.length) n <<= 1;
+  n = Math.min(n, 1 << 17);
+  const re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < Math.min(x.length, n); i++) re[i] = x[i];
+  fft(re, im);
+  let maxMag = 0;
+  const mag = new Float64Array(n);
+  for (let k = 0; k < n; k++) { mag[k] = Math.hypot(re[k], im[k]); maxMag = Math.max(maxMag, mag[k]); }
+  const floor = maxMag * 1e-5; // -100 dB: evita log(0) nos vales
+  for (let k = 0; k < n; k++) { re[k] = Math.log(Math.max(mag[k], floor)); im[k] = 0; }
+  fft(re, im, true); // cepstro real
+  for (let i = 1; i < n / 2; i++) { re[i] *= 2; im[i] = 0; }
+  im[0] = 0; im[n / 2] = 0;
+  for (let i = n / 2 + 1; i < n; i++) { re[i] = 0; im[i] = 0; }
+  fft(re, im);
+  for (let k = 0; k < n; k++) { const m = Math.exp(re[k]); [re[k], im[k]] = [m * Math.cos(im[k]), m * Math.sin(im[k])]; }
+  fft(re, im, true);
+  const out = new Float32Array(x.length);
+  for (let i = 0; i < out.length; i++) out[i] = re[i];
+  return out;
+}
+
+/** Reamostragem com sinc janelada (Blackman): sem dobrar agudos ao reduzir a taxa. */
+export function resample(x, fromRate, toRate = IR_SR) {
+  if (fromRate === toRate) return Float32Array.from(x);
+  const ratio = fromRate / toRate;              // amostras de entrada por amostra de saída
+  const cut = Math.min(1, 1 / ratio) * 0.95;    // passa-baixa logo abaixo do novo Nyquist
+  const half = Math.ceil(16 / Math.min(1, 1 / ratio)); // meia largura do filtro, em amostras de entrada
+  const outLen = Math.max(1, Math.round(x.length / ratio));
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const t = i * ratio, c = Math.floor(t);
+    let s = 0;
+    for (let j = c - half + 1; j <= c + half; j++) {
+      if (j < 0 || j >= x.length) continue;
+      const d = t - j;
+      const w = Math.abs(d) >= half ? 0 : 0.42 + 0.5 * Math.cos((Math.PI * d) / half) + 0.08 * Math.cos((2 * Math.PI * d) / half);
+      const arg = Math.PI * cut * d;
+      s += x[j] * w * cut * (arg === 0 ? 1 : Math.sin(arg) / arg);
+    }
+    out[i] = s;
+  }
+  return out;
+}
+
+/**
+ * WAV → 512 amostras a 48 kHz prontas para o pedal.
+ * Opções: trimSilence (tira o silêncio do começo), minPhase (fase mínima antes do corte) e normalize.
+ * Reamostra com sinc janelada, corta em 512 com final suave e normaliza o pico em 1,0 como o CubeSuite.
+ */
+export function prepareIr(decoded, { normalize = true, trimSilence = true, minPhase = false } = {}) {
   let x = decoded.samples;
   if (!x.length) throw new Error("o WAV não tem áudio");
-  const ratio = decoded.sampleRate / IR_SR;
-  if (ratio > 1) { // reduzir a taxa: média móvel antes, para não dobrar agudos (aliasing)
-    const k = Math.max(1, Math.round(ratio));
-    const y = new Float32Array(x.length);
-    for (let i = 0; i < x.length; i++) {
-      let s = 0, n = 0;
-      for (let j = i - (k >> 1); j <= i + ((k - 1) >> 1); j++) if (j >= 0 && j < x.length) { s += x[j]; n++; }
-      y[i] = s / n;
-    }
-    x = y;
+  let trimmedMs = 0;
+  if (trimSilence) { // começa um pouco antes do primeiro ponto acima de -60 dB do pico
+    let pk = 0;
+    for (const s of x) pk = Math.max(pk, Math.abs(s));
+    const thr = pk * 0.001;
+    let i0 = 0;
+    while (i0 < x.length && Math.abs(x[i0]) < thr) i0++;
+    i0 = Math.max(0, i0 - 2);
+    if (i0 > 0 && i0 < x.length) { x = x.subarray(i0); trimmedMs = (i0 / decoded.sampleRate) * 1000; }
   }
-  const outLen = Math.min(IR_SAMPLES, Math.max(1, Math.round(x.length / ratio)));
+  let y = resample(x, decoded.sampleRate);
+  // energia que ficaria nos 512 pontos sem fase mínima (para comparar)
+  const energy = (a, n = a.length) => { let e = 0; for (let i = 0; i < Math.min(n, a.length); i++) e += a[i] * a[i]; return e; };
+  const eAll = energy(y);
+  const keptLinear = eAll ? Math.round((energy(y, IR_SAMPLES) / eAll) * 100) : 100;
+  if (minPhase && y.length > 8) y = minimumPhase(y);
+  const keptPct = eAll ? Math.min(100, Math.round((energy(y, IR_SAMPLES) / eAll) * 100)) : 100;
   const out = new Float32Array(IR_SAMPLES);
-  for (let i = 0; i < outLen; i++) {
-    const src = i * ratio, i0 = Math.floor(src), f = src - i0;
-    const a = x[Math.min(i0, x.length - 1)], b = x[Math.min(i0 + 1, x.length - 1)];
-    out[i] = a + (b - a) * f;
-  }
+  out.set(y.subarray(0, IR_SAMPLES));
   const lengthMs = (decoded.samples.length / decoded.sampleRate) * 1000;
-  const cut = Math.round(x.length / ratio) > IR_SAMPLES;
-  // energia que ficou de fora do corte (para avisar quando a IR é longa demais)
-  let eAll = 0, eKept = 0;
-  const keptSrc = Math.min(x.length, Math.round(IR_SAMPLES * ratio));
-  for (let i = 0; i < x.length; i++) { eAll += x[i] * x[i]; if (i < keptSrc) eKept += x[i] * x[i]; }
+  const cut = y.length > IR_SAMPLES;
   if (cut) { // meia janela de Hann nos últimos 64 pontos
     const F = 64;
     for (let i = 0; i < F; i++) out[IR_SAMPLES - F + i] *= 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / F));
@@ -174,7 +254,7 @@ export function prepareIr(decoded, { normalize = true } = {}) {
   for (const s of out) peak = Math.max(peak, Math.abs(s));
   if (!(peak >= 1e-6)) throw new Error("a IR está em silêncio nos primeiros 10 ms");
   if (normalize) for (let i = 0; i < out.length; i++) out[i] /= peak;
-  return { samples: out, lengthMs, cut, keptPct: eAll ? Math.round((eKept / eAll) * 100) : 100, sampleRate: decoded.sampleRate, channels: decoded.channels };
+  return { samples: out, lengthMs, cut, keptPct, keptLinear, trimmedMs, minPhase: !!minPhase, sampleRate: decoded.sampleRate, channels: decoded.channels };
 }
 
 /** Resposta em frequência (dB) em pontos log de 60 Hz a 16 kHz, para desenhar a curva do gabinete. */
@@ -196,3 +276,25 @@ export const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x 
 /** base64 ⇄ bytes, para guardar os backups no navegador. */
 export const toB64 = (u8) => btoa(String.fromCharCode(...u8));
 export const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** Quantos bytes do setor precisam ser gravados: até o último que não é 0xFF (no mínimo o registro de 2056). */
+export function writeLength(sector) {
+  let n = sector.length;
+  while (n > IR_PAYLOAD && sector[n - 1] === 0xff) n--;
+  return n;
+}
+
+// Informação do aparelho (memória 0, 0x2100, 20 bytes = 5 × u32): versão, chip, …, base dos gabinetes.
+export const DEVICE_INFO = { memory: 0, address: 0x2100, length: 20 };
+export const CHIP_AC = 0x4fce;
+export const CHIP_GUITAR = 20230; // 0x4F06, "Cube Baby 20230" (projeto da comunidade); Baixo ainda desconhecido
+export const CHIP_MODEL = { [CHIP_AC]: "acoustic", [CHIP_GUITAR]: "guitar" };
+export function parseDeviceInfo(bytes) {
+  if (!bytes || bytes.length < 20) return null;
+  const v = new DataView(Uint8Array.from(bytes).buffer);
+  const u = [0, 4, 8, 12, 16].map((o) => v.getUint32(o, true));
+  return { version: u[0], chip: u[1], irBase: u[4], raw: u };
+}
+
+/** O resto do setor (depois dos 2056 bytes) está apagado (0xFF)? */
+export const tailOf = (sector) => (sector && sector.length === IR_SECTOR && sector.subarray(IR_PAYLOAD).every((b) => b === 0xff) ? 0xff : 0);

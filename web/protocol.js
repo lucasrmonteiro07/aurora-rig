@@ -48,7 +48,13 @@ const GUITAR_AMPS = [
 ];
 export const MODELS = {
   guitar: {
-    label: "Guitarra", maker: "CUVAVE", name: "CUBE Baby", badge: "", verified: true, tunerRange: [60, 1000], amps: GUITAR_AMPS,
+    label: "Guitarra", maker: "CUVAVE", name: "CUBE Baby", badge: "", verified: true, irOk: true,
+    // gabinetes de fábrica, segundo o manual do fabricante (2024): tamanho e referência de som
+    factoryCabs: [["1x12", "estilo Line 6 Vetta"], ["4x12", "estilo Marshall 1960AV"], ["4x12", "estilo Marshall 1960A T75"],
+      ["2x12", "estilo VHT Deliverance"], ["2x12", "estilo Soldano"], ["4x12", "estilo 5150 + Mesa Oversized"],
+      ["4x12", "estilo JSX + Mesa Stiletto"], ["4x12", "estilo Diezel V30"]],
+    // Presets de fábrica (tabela de 48 bytes do CubeSuite V2.8.10; idêntica ao banco original de um pedal real).
+    factory: "07 07 09 05 34 41 14 1e 07 04 01 01 01 00 00 00 04 02 05 05 2c 46 17 1e 07 05 01 01 01 00 00 00 01 07 07 05 34 6f 14 0c 05 02 01 01 01 00 00 00", tunerRange: [60, 1000], amps: GUITAR_AMPS,
     knobs: [
       ["volume", "VOLUME", "Volume", "pct", "master"],
       ["cabinet", "IR CAB", "IR Cab", "cab", "irSection"],
@@ -93,7 +99,10 @@ export const MODELS = {
     chain: ["irSection", "delaySection", "toneSection"],
   },
   acoustic: {
-    label: "Violão", maker: "M-VAVE", name: "CUBE Baby AC", badge: "AC", verified: false, tunerRange: [60, 1000], amps: [],
+    label: "Violão", maker: "M-VAVE", name: "CUBE Baby AC", badge: "AC", verified: false,
+    // Mapa de knobs e endereço dos gabinetes conferidos por outro editor num CUBE Baby AC real (ainda não por nós).
+    irOk: "community",
+    factory: "09 04 32 50 07 64 04 0d 00 01 01 01 01 00 00 00 08 06 60 00 05 64 04 0e 00 02 01 01 01 00 00 00 1d 18 3f 00 07 64 04 0f 00 00 01 01 01 00 00 00", tunerRange: [60, 1000], amps: [],
     knobs: [
       ["volume", "VOLUME", "Volume", "pct", "master"],
       ["cabinet", "IR CAB", "IR Cab", "cab", "irSection"],
@@ -121,6 +130,11 @@ export const MODELS = {
 const GUITAR_MAX = { ...PARAM_MAX };
 export function useModel(model) {
   Object.assign(PARAM_MAX, GUITAR_MAX, MODELS[model]?.max || {});
+}
+/** Limita os valores pela faixa de uma versão qualquer (timbres de outra versão guardados na biblioteca). */
+export function clampParamsFor(p, model) {
+  const max = { ...GUITAR_MAX, ...(MODELS[model]?.max || {}) };
+  return Object.fromEntries(PARAMS.map((n) => [n, Math.max(0, Math.min(max[n], Math.round(Number(p?.[n] ?? 0) || 0)))]));
 }
 // Valores do "Reset" para a versão (seções ligadas, menos mod/delay na guitarra).
 const GUITAR_DEFAULTS = { type: 0, gain: 2, tone: 8, reverb: 4, feedback: 30, volume: 90, time: 10, mix: 0, modulation: MOD_OFF, cabinet: 1 };

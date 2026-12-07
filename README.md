@@ -27,8 +27,10 @@ Knobs, presets, uma pedaleira montada na tela e gabinetes (IR) próprios, direto
 | 🧩 **Monte sua pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. |
 | 🎸 **Clássicos** | 49 pedais de visual próprio que levam o preset para perto de um som famoso, com **Comparar Antes/Depois**. |
 | 🔊 **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base, sempre com o original guardado. |
-| 📚 **Biblioteca** | Timbres prontos e os seus, com busca por estilo e exportação em JSON. |
-| 🛟 **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. |
+| 🎤 **Palco** | Cenas para trocar de timbre pela tela ou pelo teclado (teclas que você escolhe, Page Up/Down para passar), sem pisar no pedal. Controladoras de pé USB que imitam teclado também servem. |
+| 📚 **Biblioteca** | 62 timbres prontos de 14 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com filtro por estilo e exportação em JSON. |
+| 🛟 **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. **Backup completo** (presets + 8 gabinetes) num arquivo, e os presets de fábrica, sempre mostrando o que muda antes. |
+| ↩️ **Desfazer** | Ctrl+Z e Ctrl+Y no editor; copiar ou trocar presets A, B e C de lugar. Guia do pedal (modos e atalhos) e avisos quando um knob desliga o efeito. |
 | 🎯 **Afinador** | Guitarra e baixo (4, 5 e 6 cordas), pela entrada de áudio do computador. |
 | 🧪 **Simular** | Toda a interface funciona sem o pedal, para conhecer ou testar. |
 
@@ -41,6 +43,9 @@ inteiro (knobs, cores, pedais, timbres e afinações).
 <tr>
 <td width="50%"><img src="docs/img/pedaleira.png" alt="Monte sua pedaleira"><br><b>Pedaleira:</b> arraste os clássicos para a tábua e ela vira o preset, ao vivo.</td>
 <td width="50%"><img src="docs/img/gabinetes.png" alt="Base de gabinetes"><br><b>Gabinetes:</b> 15 caixas com desenho e curva próprios, para ouvir e gravar no pedal.</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/img/palco.png" alt="Palco"><br><b>Palco:</b> cada chave é uma cena; troque de timbre clicando ou pela tecla que você escolher, sem pisar no pedal.</td>
 </tr>
 </table>
 
@@ -66,6 +71,10 @@ flowchart LR
 ```
 
 - **`main.go`**: abre a janela (sem barra de título), serve a interface em `127.0.0.1:47821` e libera o MIDI só para ela.
+  Só atende pedidos com o endereço do próprio app (protege contra DNS rebinding) e manda uma política de conteúdo
+  que só deixa rodar os scripts do próprio app.
+- **Palco**: o pedal não aceita trocar de preset por USB (Program Change é ignorado). A cena manda o timbre inteiro
+  ao vivo para o preset em que o pedal está, só os valores que mudam. Nada é gravado.
 - **`web/`**: a interface inteira, em HTML, CSS e JavaScript puro, sem etapa de build.
 - O protocolo é SysEx: `F0 <7 bits( 00 59 tipo tamanho conteúdo checksum )> F7`.
   O banco de presets tem 48 bytes (16 por preset) na memória 5. Cada knob também tem um endereço ao vivo.
@@ -83,7 +92,8 @@ A posição do knob no painel define o byte do preset:
 | Violão | VOLUME | IR CAB | TIME | SPACE | MOD | ANTI FB | COMP | BASS | MID | TREB |
 
 Os bytes 10, 11 e 12 são os footswitches. A versão Guitarra foi conferida num pedal real. As faixas de Baixo e Violão
-ainda não foram testadas num pedal dessas versões; a gravação de IR fica bloqueada nelas até lá.
+ainda não foram testadas num pedal dessas versões. A gravação de IR fica bloqueada no Baixo; no Violão ela é liberada
+com aviso, porque o endereço dos gabinetes foi confirmado por outro projeto da comunidade (não por nós).
 
 </details>
 
@@ -91,9 +101,17 @@ ainda não foram testadas num pedal dessas versões; a gravação de IR fica blo
 <summary><b>Gabinetes (IR)</b></summary>
 
 Cada gabinete é um setor de 4096 bytes na flash (memória 0, a partir de `0x69000`): 4 bytes de presença,
-volume em float32 e 512 amostras float32 a 48 kHz. O app reamostra qualquer `.wav` para 48 kHz, usa os primeiros
-512 pontos (10,7 ms), suaviza o corte e normaliza o pico. **Ouvir no pedal** toca a IR na RAM, sem gravar.
-**Gravar** apaga o setor, grava, lê tudo de volta e confere byte a byte.
+o **nível** em float32 (no CubeSuite, “distância do mic”; o app limita a 5–95% porque numa das pontas o som some) e 512 amostras float32 a 48 kHz. O app reamostra qualquer
+`.wav` para 48 kHz (sinc com janela), corta o silêncio do início, escolhe o canal (mistura, esquerdo ou direito),
+pode converter para **fase mínima** (põe o corpo de uma IR longa dentro dos 10,7 ms), suaviza o corte e normaliza o pico.
+**Ouvir no pedal** toca a IR na RAM, sem gravar. **Gravar** confere o endereço dos gabinetes que o próprio pedal
+informa (memória 0, `0x2100`), apaga o setor, grava só os bytes necessários (como o CubeSuite, quando o setor
+termina em `FF`), lê tudo de volta e confere byte a byte.
+
+Diferente do CubeSuite oficial (segundo outro projeto da comunidade), o app lê certo WAV de 32 bits e estéreo e
+converte 44,1 kHz para 48 kHz em vez de tocar a IR mais aguda. **Ouvir a atual / Ouvir a nova** compara as duas
+no pedal antes de gravar. **De fábrica (CubeSuite)…** regrava os gabinetes de fábrica a partir dos arquivos que vêm
+na pasta `bin` do CubeSuite, conferindo com os originais lidos do pedal.
 
 As caixas da base são geradas no próprio app a partir da curva de resposta típica de cada uma (fase mínima).
 São aproximações, não gravações dos gabinetes originais.

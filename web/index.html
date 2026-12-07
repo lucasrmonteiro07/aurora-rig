@@ -6,18 +6,48 @@
 <title>Aurora RIG — CUVAVE CUBE Baby</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="app.css">
+<style>
+  /* tela de abertura: estilo próprio aqui, para aparecer antes do app.css e do app.js */
+  #splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 30%, #221d17 0%, #141210 60%); color: #f4efe8;
+    font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; transition: opacity .32s ease, visibility .32s;
+    }
+  #splash.out { opacity: 0; visibility: hidden; }
+  #splash .sp-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #splash img { width: 96px; height: 96px; border-radius: 24px; filter: drop-shadow(0 10px 30px rgb(255 170 60 / .28)); animation: sp-float 2.4s ease-in-out infinite alternate, sp-in .5s cubic-bezier(.2,.8,.2,1) both; }
+  #splash strong { margin-top: 10px; font-size: 26px; font-weight: 700; letter-spacing: .01em; animation: sp-in .5s .08s cubic-bezier(.2,.8,.2,1) both; }
+  #splash span { color: #b3aa9d; font-size: 13px; animation: sp-in .5s .14s cubic-bezier(.2,.8,.2,1) both; }
+  #splash .sp-bar { width: 180px; height: 4px; margin-top: 18px; border-radius: 2px; background: rgb(255 255 255 / .08); overflow: hidden; }
+  #splash .sp-bar i { display: block; width: 40%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3fb8ff, #4af0b0, #f0a640); animation: sp-load 1.1s cubic-bezier(.45,0,.25,1) infinite; }
+  #splash small { color: #8f877c; font-size: 12px; min-height: 16px; }
+  @keyframes sp-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes sp-float { to { transform: translateY(-4px); } }
+  @keyframes sp-load { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+  #splash .sp-fail { display: block; max-width: 34ch; text-align: center; color: #f0a640; opacity: 0; animation: sp-show .3s 10s forwards; }
+  @keyframes sp-show { to { opacity: 1; } } /* se o app não carregar em 10 s, a tela diz o que fazer */
+  @media (prefers-reduced-motion: reduce) { #splash *, #splash { animation-duration: .01s !important; animation-iteration-count: 1 !important; } #splash .sp-fail { animation-delay: 10s !important; } }
+</style>
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite" aria-label="Abrindo o Aurora RIG">
+  <div class="sp-box">
+    <img src="icon.svg" alt="">
+    <strong>Aurora RIG</strong>
+    <span>Editor de timbres da CUBE Baby</span>
+    <div class="sp-bar" aria-hidden="true"><i></i></div>
+    <small id="splashStep">carregando os timbres…</small>
+    <small class="sp-fail">Está demorando mais que o normal. Feche e abra o Aurora RIG de novo; se continuar, reinstale a versão mais recente.</small>
+  </div>
+</div>
 <header class="top">
   <div class="brand">
     <img src="icon.svg" alt="" width="28" height="28">
     <div><strong>Aurora RIG</strong><span id="brandSub">CUVAVE · CUBE Baby</span></div>
   </div>
-  <div class="seg" id="model" role="radiogroup" aria-label="Modelo do pedal">
+  <div class="model-wrap"><div class="seg" id="model" role="radiogroup" aria-label="Modelo do pedal">
     <button role="radio" data-model="guitar" title="CUBE Baby (guitarra)"><i class="sw" aria-hidden="true"></i>Guitarra</button>
     <button role="radio" data-model="bass" title="CUBE Baby Bass"><i class="sw" aria-hidden="true"></i>Baixo</button>
     <button role="radio" data-model="acoustic" title="CUBE Baby AC (violão)"><i class="sw" aria-hidden="true"></i>Violão</button>
-  </div>
+  </div><button class="help" data-help="model" aria-label="Ajuda: qual versão escolher">?</button></div>
   <div class="conn">
     <div class="status" id="status" data-state="off" role="status">
       <span class="dot" id="dot" aria-hidden="true"></span>
@@ -37,6 +67,7 @@
 <nav class="tabs" role="tablist">
   <button role="tab" id="tb-editor" aria-controls="tab-editor" data-tab="editor" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Editor</button>
   <button role="tab" id="tb-board" aria-controls="tab-board" data-tab="board"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14" rx="2"/><rect x="14" y="5" width="7" height="14" rx="2"/><circle cx="6.5" cy="15" r="1.5"/><circle cx="17.5" cy="15" r="1.5"/></svg>Pedaleira</button>
+  <button role="tab" id="tb-stage" aria-controls="tab-stage" data-tab="stage"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M18.4 5.6l-2.1 2.1"/><path d="M7 21l3-9h4l3 9"/><path d="M5 21h14"/></svg>Palco</button>
   <button role="tab" id="tb-library" aria-controls="tab-library" data-tab="library"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.8 14.4-3-.8"/></svg>Biblioteca</button>
   <button role="tab" id="tb-cabs" aria-controls="tab-cabs" data-tab="cabs"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="12" r="3.5"/><circle cx="17" cy="9" r="1.5"/><circle cx="17" cy="15" r="1.5"/></svg>Gabinetes</button>
   <button role="tab" id="tb-tuner" aria-controls="tab-tuner" data-tab="tuner"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-6"/><circle cx="12" cy="16" r="1.2"/></svg>Afinador</button>
@@ -49,13 +80,22 @@
   <section class="tab" role="tabpanel" aria-labelledby="tb-editor" id="tab-editor">
     <div class="bar">
       <span class="offline" id="offline"><b>Pedal desconectado.</b> Os timbres ficam no app e vão para o pedal quando conectar.</span>
-      <span class="dirty" id="dirty" hidden>alterações não salvas</span>
+      <span class="dirty" id="dirty" hidden title="Já tocam no pedal, mas somem se ele for desligado antes de Salvar no pedal">alterações não salvas</span>
       <div class="actions">
-        <button class="btn" id="btnRead">Ler do pedal</button>
-        <button class="btn" id="btnRevert">Descartar</button>
-        <button class="btn" id="btnReset">Padrão</button>
-        <button class="btn" id="btnToLib">Guardar na biblioteca</button>
-        <button class="btn primary" id="btnSave" aria-keyshortcuts="Control+S">Salvar no pedal</button>
+        <button class="icon-btn" id="btnUndo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" aria-keyshortcuts="Control+Z" disabled><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg></button>
+        <button class="icon-btn" id="btnRedo" aria-label="Refazer" title="Refazer (Ctrl+Y)" aria-keyshortcuts="Control+Y" disabled><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg></button>
+        <button class="btn" id="btnRead" title="Traz para o editor o que está gravado no pedal">Ler do pedal</button>
+        <button class="btn" id="btnRevert" title="Desfaz as mudanças ainda não salvas e volta ao que foi lido do pedal (não mexe no pedal)">Descartar</button>
+        <div class="menu-wrap">
+          <button class="btn" id="btnMore" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">Preset <svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="menu" id="moreMenu" role="menu" aria-label="Ações do preset" hidden>
+            <button role="menuitem" class="mi" id="btnToLib"><b>Guardar na biblioteca</b><small>Guarda o preset atual com nome e etiquetas</small></button>
+            <button role="menuitem" class="mi" id="btnCopy"><b>Copiar ou trocar</b><small>Copia para outro preset (A, B, C) ou troca os dois</small></button>
+            <button role="menuitem" class="mi" id="btnReset"><b>Voltar ao padrão</b><small>Knobs no valor inicial; dá para desfazer</small></button>
+          </div>
+        </div>
+        <button class="btn primary" id="btnSave" aria-keyshortcuts="Control+S" title="Grava A, B e C na memória do pedal (antes faz um backup)">Salvar no pedal</button>
+        <button class="help" data-help="save" aria-label="Ajuda: ler, descartar e salvar">?</button>
       </div>
     </div>
 
@@ -87,6 +127,7 @@
         </div>
       </div>
     </div>
+    <p class="unitnote" id="unitNote" role="status" hidden></p>
     <p class="hint center">Clique no footswitch para escolher o preset (ou teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) e na luz acima dele para ligar/desligar o bloco.
       Knobs: arraste, use a roda do mouse ou clique no valor para digitar.</p>
 
@@ -100,6 +141,29 @@
         <div class="cabs" id="cabs" role="radiogroup" aria-label="Gabinete (IR)"></div>
       </article>
     </div>
+    <details class="guide">
+      <summary>Usar o pedal sem o computador</summary>
+      <div class="guide-grid">
+        <section><h3>Modos</h3><ul>
+          <li><b>PRESET</b> (ao ligar): A, B e C escolhem o preset; os knobs não editam. O VOLUME é o volume final. As três luzes apagadas = bypass.</li>
+          <li><b>LIVE</b>: toque <kbd>B</kbd>+<kbd>C</kbd>. Os knobs valem na hora; A, B e C ligam e desligam os blocos. O volume final fica em 80% e o VOLUME ajusta o nível do timbre.</li>
+          <li><b>EDIT</b>: toque <kbd>A</kbd>+<kbd>B</kbd>. Edita os 3 presets; luz do knob piscando = o valor guardado é outro, até você girar.</li>
+        </ul></section>
+        <section><h3>Atalhos</h3><ul>
+          <li>Segure <kbd>A</kbd>, <kbd>B</kbd> ou <kbd>C</kbd> por 2 s (em LIVE ou EDIT): salva no preset.</li>
+          <li>Segure <kbd>B</kbd>+<kbd>C</kbd> por 2 s: afinador (os 6 knobs da esquerda são as cordas).</li>
+          <li>Segure <kbd>A</kbd>+<kbd>B</kbd> por 2 s: liga ou desliga o Bluetooth (azul fixo = conectado).</li>
+        </ul></section>
+        <section><h3>Cuidados</h3><ul>
+          <li>Ao sair do EDIT, o VOLUME vira volume final de novo: volte o knob onde estava antes.</li>
+          <li>MOD no meio desliga o MOD; MIX e REVERB no mínimo desligam o eco e o reverb.</li>
+          <li>O que o app manda ao vivo some ao desligar o pedal: use “Salvar no pedal” para guardar.</li>
+          <li>Firmware: CUVAVE e M-VAVE usam programas de atualização diferentes, e firmware de outra versão pode travar o pedal. O Aurora RIG não mexe em firmware.</li>
+          <li>Bateria: cerca de 6 h; carga completa em 2 h com fonte 5 V/2 A.</li>
+        </ul></section>
+      </div>
+      <p class="hint">Do manual da versão Guitarra (2024). Baixo e Violão podem ter diferenças.</p>
+    </details>
   </section>
 
   <!-- PEDALEIRA: cada bloco da CUBE Baby como um pedal, na ordem fixa do aparelho -->
@@ -140,7 +204,7 @@
     <section class="shelf" aria-labelledby="shelfTitle">
       <header class="shelf-head">
         <div>
-          <h2 id="shelfTitle">Clássicos do rock</h2>
+          <h2 id="shelfTitle">Pedais clássicos</h2>
           <p class="hint">Pise num pedal para levar o <b id="shelfSlot">Preset A</b> perto do som dele, ou arraste para a pedaleira acima para combinar. É uma aproximação feita com os blocos da CUBE, não o circuito original.</p>
         </div>
         <div class="shelf-tools">
@@ -152,6 +216,35 @@
       </header>
       <div class="shelf-grid" id="shelf"></div>
     </section>
+  </section>
+
+  <!-- PALCO: trocar de timbre pela tela ou pelo teclado, sem pisar no pedal -->
+  <section class="tab" role="tabpanel" aria-labelledby="tb-stage" id="tab-stage" hidden>
+    <div class="bar stage-bar">
+      <div class="stage-where">
+        <span class="lbl" id="stageSlotLbl">O pedal está no preset</span>
+        <div class="seg" id="stageSlot" role="radiogroup" aria-labelledby="stageSlotLbl">
+          <button role="radio" data-slot="A">A</button><button role="radio" data-slot="B">B</button><button role="radio" data-slot="C">C</button>
+        </div>
+        <button class="help" data-help="stage" aria-label="Como funciona o Palco" aria-expanded="false">?</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="stagePrevBtn" title="Tecla para voltar uma cena">Anterior: <kbd id="stagePrevKey"></kbd></button>
+        <button class="btn" id="stageNextBtn" title="Tecla para avançar uma cena">Próxima: <kbd id="stageNextKey"></kbd></button>
+        <button class="btn" id="stageEdit" aria-pressed="false">Editar cenas</button>
+        <button class="btn primary-soft" id="stageAdd">Adicionar cena</button>
+      </div>
+    </div>
+    <div class="stage-deck" id="stageDeck">
+      <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+      <div class="stage-head">
+        <span class="stage-brand">AURORA <b>STAGE</b></span>
+        <div class="stage-lcd" id="stageNow" aria-live="polite"></div>
+      </div>
+      <div class="stage-row" id="stage"></div>
+    </div>
+    <div class="stage-tools" id="stageTools" hidden></div>
+    <p class="hint stage-foot">Pise (clique) numa chave ou aperte a tecla dela. Só os valores que mudam vão para o pedal (cerca de 0,05 s cada). Nada é gravado: para guardar no pedal, use “Salvar no pedal” no Editor.</p>
   </section>
 
   <!-- BIBLIOTECA -->
@@ -173,9 +266,17 @@
       <p class="hint" id="irIntro">Cada knob <b>IR CAB</b> de 1 a 8 toca uma resposta de caixa (IR) guardada no pedal. Aqui você troca qualquer uma por um arquivo <b>.wav</b> seu.
         Antes de gravar, o app guarda a IR original e dá para voltar a ela.</p>
       <div class="actions">
-        <button class="btn" id="irExport" title="Arquivo com os originais guardados (para guardar fora do app)">Baixar backup</button>
-        <label class="btn">Importar backup<input type="file" id="irImport" accept=".json" hidden></label>
-        <button class="btn" id="irReadAll">Ler os 8 do pedal</button>
+        <button class="btn" id="irRestoreAll" hidden>Restaurar os originais</button>
+        <div class="menu-wrap">
+          <button class="btn" id="irMore" aria-haspopup="menu" aria-expanded="false" aria-controls="irMenu">Backup e fábrica <svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="menu" id="irMenu" role="menu" aria-label="Backup dos gabinetes" hidden>
+            <button role="menuitem" class="mi" id="irExport"><b>Baixar os originais</b><small>Arquivo com as IRs originais guardadas no app (não precisa do pedal)</small></button>
+            <label role="menuitem" class="mi" tabindex="-1"><b>Importar originais</b><small>De um arquivo baixado antes (nunca troca um original já guardado)</small><input type="file" id="irImport" accept=".json" hidden></label>
+            <label role="menuitem" class="mi" tabindex="-1"><b>De fábrica (CubeSuite)…</b><small>Usa os arquivos da pasta bin do CubeSuite oficial e confere com o seu pedal</small><input type="file" id="irFactoryFile" accept=".bin" hidden></label>
+          </div>
+        </div>
+        <button class="btn primary-soft" id="irReadAll" title="Lê os 8 gabinetes e guarda os originais no app (não grava nada)">Ler os 8 do pedal</button>
+        <button class="help" data-help="cabs" aria-label="Ajuda: gabinetes">?</button>
       </div>
     </div>
     <p class="warnbox" id="irBlocked" hidden></p>
@@ -215,10 +316,28 @@
 
   <!-- BACKUP -->
   <section class="tab" role="tabpanel" aria-labelledby="tb-backup" id="tab-backup" hidden>
+    <div class="bkcards">
+      <article class="bkcard">
+        <h3>Do pedal, automático</h3>
+        <p>O app guarda os presets A, B e C ao conectar e antes de cada “Salvar no pedal”. Ficam os 30 mais recentes, aqui embaixo.</p>
+      </article>
+      <article class="bkcard">
+        <h3>Backup completo</h3>
+        <p>Lê agora do pedal os presets e os 8 gabinetes e baixa num arquivo seu. Faça antes de trocar IR.</p>
+        <button class="btn primary-soft" id="bkFull" title="Presets A, B, C e os 8 gabinetes num arquivo só">Backup completo</button>
+      </article>
+      <article class="bkcard">
+        <h3>Dados do app</h3>
+        <p>Biblioteca, pedaleiras, cenas do Palco, histórico de backups e originais dos gabinetes, para levar a outro computador.</p>
+        <button class="btn" id="bkAppExport">Exportar dados do app</button>
+      </article>
+    </div>
     <div class="bar">
-      <p class="hint">Um backup do banco (A, B, C) é feito ao conectar e antes de cada gravação. Ficam os 30 mais recentes.</p>
+      <h2 class="bk-title">Histórico</h2>
       <div class="actions">
-        <label class="btn">Importar arquivo<input type="file" id="bkImport" accept=".json" hidden></label>
+        <button class="btn" id="bkFactory">Presets de fábrica</button>
+        <label class="btn" title="Aceita: backup de presets, backup completo, originais dos gabinetes e dados do app">Importar arquivo<input type="file" id="bkImport" accept=".json" hidden></label>
+        <button class="help" data-help="backup" aria-label="Ajuda: backups">?</button>
       </div>
     </div>
     <div class="backups" id="backups"></div>
@@ -231,6 +350,7 @@
         <label>Entrada <select id="portIn"></select></label>
         <label>Saída <select id="portOut"></select></label>
       </div>
+      <p class="hint devinfo" id="devInfo">Conecte o pedal para ver a versão do aparelho.</p>
       <div class="actions"><button class="btn" id="logClear">Limpar</button></div>
     </div>
     <pre class="log" id="log"></pre>
@@ -252,6 +372,7 @@
     <p class="hint">Não desligue o cabo USB nem o pedal até terminar.</p>
   </div>
 </div>
+<div class="helppop" id="helpPop" role="dialog" aria-modal="false" aria-labelledby="helpTitle" hidden><h4 id="helpTitle"></h4><div id="helpBody"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span class="msg"></span><button class="btn small" id="toastAct" hidden></button><button class="x" id="toastX" aria-label="Fechar aviso">×</button></div>
 
 <script type="module" src="app.js"></script>
