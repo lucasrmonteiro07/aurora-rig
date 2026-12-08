@@ -6,6 +6,7 @@ import * as IR from "./ir.js";
 import { CABS, makeIr, cabSvg } from "./cablib.js";
 import { Metronome, Tap, METERS, SOUNDS, BPM_MIN, BPM_MAX } from "./metronome.js";
 import { TakeRecorder, MAX_SECONDS } from "./recorder.js";
+import * as PAD from "./pad.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1027,7 +1028,7 @@ const LIB_SPECS = {
   acoustic: ["modulation", "tone", "gain", "type"],
 };
 let libTag = ""; // estilo escolhido no filtro
-const GENRES = ["Rock", "Blues", "Jazz", "Funk e soul", "Pop", "MPB e bossa", "Sertanejo", "Country", "Gospel e worship", "Reggae", "Indie e alternativo", "Ambiente", "Metal", "Punk"];
+const GENRES = ["Guias de timbre", "Rock", "Blues", "Jazz", "Funk e soul", "Pop", "MPB e bossa", "Sertanejo", "Country", "Gospel e worship", "Reggae", "Indie e alternativo", "Ambiente", "Metal", "Punk"];
 const TRASH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function libCard(x, i) {
   const M = P.MODELS[state.model], p = x.params;
@@ -1048,6 +1049,7 @@ function libCard(x, i) {
       </header>
       <ul class="specs" aria-label="Principais knobs">${specs}</ul>
       ${x.tags?.length ? `<div class="tags">${x.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+      ${x.guide ? guideHtml(x.guide, i) : ""}
       <footer>
         <span class="use-l" id="use${i}">Usar em</span>
         <div class="use" role="group" aria-labelledby="use${i}">
@@ -1056,6 +1058,20 @@ function libCard(x, i) {
         ${x.user !== undefined ? `<button class="icon-btn danger" data-del="${x.user}" aria-label="Excluir “${esc(x.name)}”" title="Excluir">${TRASH_ICON}</button>` : ""}
       </footer>
     </article>`;
+}
+// receita de um guia de timbre: dica, captador e a cadeia, com o que a CUBE já faz em destaque
+function guideHtml(g, i) {
+  const names = g.deck ? DECK_ROLES[state.model].map((r) => g.deck[r.id] && classicById(g.deck[r.id])?.name).filter(Boolean) : [];
+  return `<details class="lguide">
+      <summary>Como montar</summary>
+      <p>${esc(g.tip)}</p>
+      <p><b>Captador:</b> ${esc(g.pickup)}</p>
+      <ol class="chain" aria-label="Ordem do sinal">${g.chain.map(([n, cube]) => `<li${cube ? ' class="cube"' : ""}>${esc(n)}${cube ? '<span class="sr-only"> (este timbre faz)</span>' : ""}</li>`).join("")}</ol>
+      <p class="legend"><span class="key"></span> o que este timbre já faz na CUBE; o resto fica na guitarra ou em outros pedais.</p>
+      ${g.note ? `<p class="hint">${esc(g.note)}</p>` : ""}
+      ${g.deck ? `<button class="btn small guide-deck" data-guide-deck="${i}">Montar na Pedaleira</button>
+      <p class="hint">Põe ${names.length ? esc(names.join(", ")) : "o amp limpo"} e o gabinete ${g.deck.cab || "automático"} na pedaleira do preset em edição.</p>` : ""}
+    </details>`;
 }
 // chave do favorito: o modelo e o nome (o índice dos seus timbres muda quando um é excluído)
 const libKey = (x) => `${x.model}|${x.user !== undefined ? "meu" : "pronto"}|${x.name}`;
@@ -1078,7 +1094,7 @@ function renderLibrary() {
     .map(([v, l, n]) => `<button data-tag="${esc(v)}" aria-pressed="${v === libTag}">${esc(l)}<small>${n}</small></button>`).join("") : "";
   const items = all
     .filter((x) => !libTag || (libTag === "★ Favoritos" ? favs.lib.has(libKey(x)) : genreOf(x) === libTag))
-    .filter((x) => !q || fold([x.name, x.genre, ...(x.tags || []), M.amps[x.params.type]?.[0]].join(" ")).includes(q));
+    .filter((x) => !q || fold([x.name, x.genre, ...(x.tags || []), M.amps[x.params.type]?.[0], x.guide?.tip, x.guide?.pickup, ...(x.guide?.chain || []).map((c) => c[0])].join(" ")).includes(q));
   const mine = items.filter((x) => x.user !== undefined), ready = items.filter((x) => x.user === undefined);
   let i = 0;
   const group = (title, list, note) => list.length ? `<section class="lib-group">
@@ -1117,6 +1133,14 @@ $("#lib").addEventListener("click", async (e) => {
       const k = $("#lib")._items.findIndex((y) => libKey(y) === libKey(x));
       ($(`#lib [data-fav-lib="${k}"]`) || $("#libSearch")).focus();
     } else $('#libTags [data-tag="★ Favoritos"] small').textContent = [...userLib().map((y, n) => ({ ...y, user: n })), ...STARTER].filter((y) => y.model === state.model && favs.lib.has(libKey(y))).length;
+    return;
+  }
+  if (b.dataset.guideDeck !== undefined) {
+    const x = $("#lib")._items[+b.dataset.guideDeck], g = x.guide.deck, d = {};
+    DECK_ROLES[state.model].forEach((r) => { if (g[r.id] && classicById(g[r.id])) d[r.id] = { id: g[r.id], on: true }; });
+    if (g.cab) d.cab = g.cab;
+    deckApply(d, `“${x.name}” montado na pedaleira do Preset ${state.slot}.`);
+    $("#tb-board").click();
     return;
   }
   if (b.dataset.load !== undefined) {
@@ -1464,6 +1488,7 @@ $("#tunStart").addEventListener("click", async () => {
     if (!tuner.stream) return; // parado (ou trocou de aba) enquanto o sistema pedia o microfone
     const had = $("#tunInput").value;
     const cur = await fillInputs();
+    fillPadOutputs();
     if (!had && cur) await tuner.start(cur);
   } catch (e) { tuner.stop(); setTunerOn(false); toast(`Sem acesso ao áudio: ${e.message}`, true); }
 });
@@ -1679,6 +1704,94 @@ renderRec();
 const jam = { el: new Audio(), a: null, b: null, url: "", raf: 0 };
 jam.el.preservesPitch = true;
 jam.el.volume = 0.8;
+
+// ------------------------------------------------------------------ pad (fundo de teclado)
+const pad = new PAD.Pad((() => {
+  const o = store.get("pad", {}) || {}, d = PAD.DEFAULTS;
+  const num = (v, def) => (Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : def);
+  return {
+    key: Number.isInteger(o.key) && o.key >= 0 && o.key < 12 ? o.key : d.key,
+    chord: PAD.CHORDS[o.chord] ? o.chord : d.chord,
+    sound: PAD.SOUNDS[o.sound] ? o.sound : d.sound,
+    bright: num(o.bright, d.bright), space: num(o.space, d.space), shimmer: num(o.shimmer, d.shimmer),
+    motion: num(o.motion, d.motion), volume: num(o.volume, d.volume),
+  };
+})());
+const padSave = () => store.set("pad", pad.o);
+$("#padKeys").innerHTML = PAD.KEYS.map((k, i) => `<button data-pad-key="${i}" aria-pressed="false" aria-label="${PAD.KEY_NAMES[i]} (${k})">${k}</button>`).join("");
+$("#padSound").innerHTML = Object.entries(PAD.SOUNDS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+$("#padChord").innerHTML = Object.entries(PAD.CHORDS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+function renderPad() {
+  const o = pad.o, on = pad.playing;
+  $("#padBox").classList.toggle("on", on);
+  $("#padKeyLcd").textContent = PAD.KEYS[o.key];
+  $("#padInfo").textContent = `${PAD.SOUNDS[o.sound].label} · ${PAD.CHORDS[o.chord].label}`;
+  $$("#padKeys button").forEach((b) => {
+    const me = +b.dataset.padKey === o.key;
+    b.setAttribute("aria-pressed", on && me);
+    b.classList.toggle("sel", me);
+  });
+  $("#padSound").value = o.sound;
+  $("#padChord").value = o.chord;
+  $$("[data-pad]").forEach((r) => { if (document.activeElement !== r) r.value = o[r.dataset.pad]; });
+  $("#padStart").setAttribute("aria-pressed", on);
+  $("#padStart").setAttribute("aria-label", on ? "Pad: parar" : "Pad: tocar");
+  $("#padState").textContent = on ? `TOCANDO EM ${PAD.KEYS[o.key]}` : "PARADO";
+  $("#stagePad").setAttribute("aria-pressed", on);
+  $("#stagePadKey").textContent = `${PAD.KEYS[o.key]} · ${PAD.SOUNDS[o.sound].label}`;
+}
+async function padPlay(key) {
+  try { await pad.play(key); } catch (e) { toast(`Sem áudio para o pad: ${e.message}`, true); }
+  padSave(); renderPad();
+}
+function padToggle() { if (pad.playing) { pad.stop(); renderPad(); } else padPlay(pad.o.key); }
+// clicar num tom toca (ou troca, cruzando os sons); clicar no tom que está tocando para
+$("#padKeys").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pad-key]");
+  if (!b) return;
+  const k = +b.dataset.padKey;
+  if (pad.playing && k === pad.o.key) { pad.stop(); renderPad(); } else padPlay(k);
+});
+$("#padStart").addEventListener("click", padToggle);
+$("#stagePad").addEventListener("click", padToggle);
+$("#padSound").addEventListener("change", (e) => { pad.set("sound", e.target.value); padSave(); renderPad(); });
+$("#padChord").addEventListener("change", (e) => { pad.set("chord", e.target.value); padSave(); renderPad(); });
+$$("[data-pad]").forEach((r) => r.addEventListener("input", () => { pad.set(r.dataset.pad, +r.value); padSave(); }));
+// Saída do pad: o computador ou o próprio pedal ("Alto-falantes (USB-Audio)"), que junta o pad à guitarra
+// no fone e na saída para a mesa. Os nomes só aparecem depois de o sistema liberar o áudio (afinador ou gravador).
+async function fillPadOutputs() {
+  const sel = $("#padOut"), want = store.get("padOut", {}) || {};
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput" && d.deviceId && d.deviceId !== "default"); } catch { /* sem lista */ }
+  const named = devs.filter((d) => d.label);
+  const isPedal = (d) => /usb-?audio|cube/i.test(d.label);
+  named.sort((a, b) => isPedal(b) - isPedal(a));
+  sel.innerHTML = `<option value="">Computador (padrão)</option>`
+    + named.map((d) => `<option value="${esc(d.deviceId)}">${esc(isPedal(d) ? `Pedal (${d.label})` : d.label)}</option>`).join("")
+    + (devs.length && !named.length ? `<option value="" disabled>Ligue o afinador uma vez para ver o pedal</option>` : "");
+  const hit = named.find((d) => d.deviceId === want.id) || named.find((d) => want.label && d.label === want.label);
+  sel.value = hit ? hit.deviceId : "";
+  if ((hit?.deviceId || "") !== (pad.sink || "")) await pad.setOutput(hit?.deviceId || "").catch(() => {});
+}
+$("#padOut").addEventListener("change", async (e) => {
+  const opt = e.target.selectedOptions[0];
+  try {
+    await pad.setOutput(e.target.value);
+    store.set("padOut", { id: e.target.value, label: e.target.value ? opt.textContent.replace(/^Pedal \((.*)\)$/, "$1") : "" });
+    // pelo pedal, o delay e o reverb da CUBE também pegam o pad: dois reverbs juntos embolam
+    const viaPedal = /usb-?audio|cube/i.test(opt.textContent);
+    if (viaPedal && pad.o.space > 25) {
+      toast(`Pad saindo em ${opt.textContent}. O delay e o reverb do pedal já pegam o pad.`, {
+        kind: "ok", action: { label: "Usar só o do pedal", run: () => { pad.set("space", 15); padSave(); renderPad(); } },
+      });
+    } else toast(e.target.value ? `Pad saindo em ${opt.textContent}.` : "Pad saindo no som do computador.", { kind: "ok" });
+  } catch (err) { e.target.value = ""; toast(`Não deu para usar essa saída: ${err.message}. O pad volta para o computador.`, true); }
+});
+$("#tb-tuner").addEventListener("click", fillPadOutputs); // depois que o afinador libera o áudio, o pedal aparece
+navigator.mediaDevices?.addEventListener?.("devicechange", fillPadOutputs);
+fillPadOutputs();
+renderPad();
+
 function renderJam() {
   const el = jam.el, ok = !!jam.url, dur = Number.isFinite(el.duration) ? el.duration : 0;
   const playing = ok && !el.paused;
@@ -2972,7 +3085,7 @@ const HELP = {
   model: ["Qual versão escolher?", "<p>Escolha a versão do <b>seu</b> pedal: Guitarra, Baixo ou Violão (AC). Cada uma tem outros knobs na mesma memória.</p><p>Com a versão errada, os valores aparecem trocados e salvar grava números sem sentido para o seu pedal. Ao conectar, o app avisa se o pedal se identificar como outra versão.</p>"],
   save: ["Ler, descartar e salvar", `<p><b>Mexer num knob</b> já toca no pedal, mas só fica até ele ser desligado.</p><p><b>Salvar no pedal</b> grava A, B e C na memória (antes guarda um backup). <b>Ler do pedal</b> traz o que está gravado. <b>Descartar</b> volta ao último que foi lido, sem mexer no pedal.</p><p>Errou? <kbd>${MOD}</kbd>+<kbd>Z</kbd> desfaz.</p>`],
   cabs: ["Gabinetes com segurança", "<p>1. <b>Ler os 8 do pedal</b>: guarda as IRs originais no app (não grava nada).</p><p>2. <b>Backup completo</b> (aba Backup): um arquivo seu com presets e gabinetes.</p><p>3. Ao trocar, use <b>Ouvir</b> antes de <b>Gravar</b>: ouvir não grava. Cada gravação é conferida byte a byte e o original sempre pode voltar.</p>"],
-  order: ["A ordem dos pedais", "<p>Uma regra resolve quase tudo: <b>1. prepara o sinal</b> (afinador, wah, compressor), <b>2. cria o som</b> (drive, fuzz, distorção) e <b>3. coloca espaço</b> (modulação, delay e reverb). Um delay antes do drive é distorcido junto e as repetições embolam.</p><p>Na CUBE Baby a ordem dos efeitos é fixa: na tábua você escolhe o som de cada etapa, e ela já mostra cada pedal no lugar certo.</p><p><b>Amp com loop de efeitos:</b> o ganho fica na frente do amp; modulação, delay e reverb vão no loop (send/return), depois do pré, e soam limpos.</p><p><b>Exceções que funcionam:</b> fuzz vintage antes do wah, porque reage melhor direto da guitarra. Boost antes do drive dá mais ganho; depois dele, só sobe o volume do solo. Pedal de volume antes do drive age como o volume da guitarra; depois, baixa o volume sem mudar o timbre.</p>"],
+  order: ["A ordem dos pedais", "<p>Uma regra resolve quase tudo: <b>1. prepara o sinal</b> (afinador, wah, compressor), <b>2. cria o som</b> (drive, fuzz, distorção) e <b>3. coloca espaço</b> (modulação, delay e reverb). Um delay antes do drive é distorcido junto e as repetições embolam.</p><p>Na CUBE Baby a ordem dos efeitos é fixa: na tábua você escolhe o som de cada etapa, e ela já mostra cada pedal no lugar certo.</p><p><b>Amp com loop de efeitos:</b> o afinador, o wah e o ganho ficam na frente do amp; equalizador, modulação, delay e reverb vão no loop (send/return), depois do pré, e soam limpos.</p><p><b>Exceções que funcionam:</b> fuzz vintage antes do wah, porque reage melhor direto da guitarra. Boost antes do drive dá mais ganho; depois dele, só sobe o volume do solo. Pedal de volume antes do drive age como o volume da guitarra; depois, baixa o volume sem mudar o timbre.</p>"],
   stage: ["Palco: trocar de som sem pisar no pedal", "<p>O pedal não deixa o computador trocar de preset (A, B, C). Então o app manda o <b>timbre inteiro</b> da cena para o preset em que o pedal está: diga qual é ali ao lado.</p><p>Cada cena tem uma tecla (1, 2, 3…) que você escolhe em <b>Editar cenas → Tecla</b>. Page Up/Page Down passam de cena, e controladoras de pé USB que imitam teclado também funcionam.</p><p>Nada é gravado. Ao desligar o pedal ou trocar de preset no pé, volta o que está salvo. As teclas só valem com esta aba aberta e a janela do app em primeiro plano.</p>"],
   backup: ["Que backup usar?", "<p><b>Histórico</b>: só presets, automático. “Abrir no editor” mostra o que muda e não grava.</p><p><b>Backup completo</b>: presets + 8 gabinetes, direto do pedal.</p><p><b>Dados do app</b>: biblioteca, pedaleiras, cenas do Palco e originais, para outro computador. Importar junta sem apagar nada.</p>"],
 };

@@ -247,6 +247,9 @@
         <button class="click-sw" id="stageClick" aria-pressed="false" title="Liga e desliga o metrônomo (ajuste na aba Ensaio)">
           <i class="fsw-led"></i><span class="metal"></span><span class="click-txt"><b>CLICK</b><small id="stageClickBpm">100 BPM</small></span>
         </button>
+        <button class="click-sw" id="stagePad" aria-pressed="false" title="Liga e desliga o pad no tom escolhido (ajuste na aba Ensaio)">
+          <i class="fsw-led"></i><span class="metal"></span><span class="click-txt"><b>PAD</b><small id="stagePadKey">C</small></span>
+        </button>
       </div>
       <div class="stage-row" id="stage"></div>
     </div>
@@ -421,12 +424,38 @@
           <span class="box-strip" id="jamState">SEM MÚSICA</span>
         </div>
       </div>
+      <div class="cbox box-pad" id="padBox">
+        <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+        <div class="box-brand">AURORA <b>PAD</b></div>
+        <div class="box-lcd pad-lcd">
+          <div class="pad-top"><b id="padKeyLcd">C</b><span id="padInfo">Quente · Aberto (1–5)</span></div>
+        </div>
+        <div class="pad-keys" id="padKeys" role="group" aria-label="Tom do pad: clique para tocar ou trocar"></div>
+        <div class="pad-opts">
+          <label>Som <select id="padSound"></select></label>
+          <label>Acorde <select id="padChord"></select></label>
+          <label>Saída <select id="padOut" title="Pelo pedal, o pad sai no fone ou na mesa junto com a guitarra"><option value="">Computador (padrão)</option></select></label>
+        </div>
+        <div class="pad-knobs">
+          <label>Brilho <input type="range" data-pad="bright" min="0" max="100"></label>
+          <label>Espaço <input type="range" data-pad="space" min="0" max="100"></label>
+          <label>Shimmer <input type="range" data-pad="shimmer" min="0" max="100"></label>
+          <label>Movimento <input type="range" data-pad="motion" min="0" max="100"></label>
+          <label>Volume <input type="range" data-pad="volume" min="0" max="100"></label>
+        </div>
+        <div class="box-foot">
+          <i class="fsw-led" id="padLed"></i>
+          <button class="box-switch" id="padStart" aria-pressed="false" aria-label="Pad: tocar"><span class="metal"></span></button>
+          <span class="box-strip" id="padState">PARADO</span>
+        </div>
+      </div>
     </div>
     <ul class="hint ensaio-hints">
       <li><b>Afinador</b> ouve a entrada do pedal (“USB-Audio”) sozinho; sem ela, usa o microfone.</li>
       <li><b>Metrônomo</b> toca pelo computador e segue ligado nas outras abas (chave <b>CLICK</b> no Palco).</li>
       <li><b>Gravador</b>: grave o take A, troque o timbre, grave o B e compare sem parar. Os takes somem ao fechar: baixe o WAV para guardar.</li>
       <li><b>Treino</b>: música do computador mais lenta sem mudar o tom; marque A e B para repetir um trecho. Nada é enviado.</li>
+      <li><b>Pad</b>: fundo de teclado para tocar junto. Em <b>Saída</b>, escolha o pedal para o pad sair no fone ou na mesa junto com a guitarra, num cabo só; aí o delay e o reverb do pedal também pegam o pad (deixe o Espaço do pad baixo e use o Shimmer, que o pedal não tem). Clique no tom da música; trocar de tom cruza os sons sem corte. Segue tocando nas outras abas (chave <b>PAD</b> no Palco).</li>
     </ul>
   </section>
 
