@@ -20,7 +20,7 @@ export class CubeClient extends EventTarget {
   log(dir, text) { this.dispatchEvent(new CustomEvent("log", { detail: { dir, text, t: Date.now() } })); }
 
   async init() {
-    if (!navigator.requestMIDIAccess) throw new Error("Este navegador não tem Web MIDI. Use Chrome ou Edge.");
+    if (!navigator.requestMIDIAccess) throw new Error("Este navegador não tem Web MIDI. Abra o app no Chrome, Edge, Brave ou Chromium.");
     this.access = await navigator.requestMIDIAccess({ sysex: true });
     this.access.onstatechange = (e) => {
       this.dispatchEvent(new CustomEvent("ports"));

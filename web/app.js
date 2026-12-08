@@ -4,9 +4,13 @@ import { Tuner, TUNINGS, noteFromFreq, freqOf } from "./tuner.js";
 import { STARTER, CLASSICS } from "./presets.js";
 import * as IR from "./ir.js";
 import { CABS, makeIr, cabSvg } from "./cablib.js";
+import { Metronome, Tap, METERS, SOUNDS, BPM_MIN, BPM_MAX } from "./metronome.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// No Mac os atalhos usam ⌘ (o app aceita Ctrl e ⌘ nos dois sistemas).
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+const MOD = IS_MAC ? "⌘" : "Ctrl";
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem("cc." + k)) ?? d; } catch { return d; } },
   set: (k, v) => {
@@ -497,14 +501,25 @@ function makeKnob(name) {
     <span class="lbl" aria-hidden="true">${KNOBS[name][3]}</span>
     <span class="err" role="alert"></span>`;
   const ctl = $(".ctl", el), valBtn = $(".val", el), input = $(".num", el), err = $(".err", el);
+  // Em % (0–127 ou 0–118) dois passos vizinhos podem mostrar o mesmo número: no ajuste fino (Shift)
+  // o visor troca para o passo exato, para cada movimento mostrar alguma mudança.
+  let fine = false;
+  const exact = kind === "pct";
   const update = (v) => {
     const f = v / max;
     $(".fill", el).style.strokeDashoffset = ARC_LEN * (1 - f);
     $(".ptr", el).style.transform = `rotate(${-135 + f * ARC}deg)`; // via CSS para poder interpolar
-    valBtn.textContent = fmt(v);
-    valBtn.title = fmt(v); // nomes longos (ex.: modelo de amp) aparecem cortados: o texto inteiro fica no tooltip
+    valBtn.textContent = fine && exact ? `${v}/${max}` : fmt(v);
+    // nomes longos (ex.: modelo de amp) aparecem cortados: o texto inteiro fica no tooltip, com o passo exato
+    valBtn.title = exact ? `${fmt(v)} (passo ${v} de ${max})` : fmt(v);
     ctl.setAttribute("aria-valuenow", v);
     ctl.setAttribute("aria-valuetext", fmt(v));
+  };
+  const setFine = (on) => {
+    if (fine === on) return;
+    fine = on;
+    el.classList.toggle("fine", on);
+    update(state.edit[state.slot][name]);
   };
   el._update = update;
 
@@ -562,43 +577,61 @@ function makeKnob(name) {
   // Arrastar para cima OU para a direita aumenta (como girar); o curso todo cabe em ~200 px.
   // Roda do mouse: passo proporcional à faixa (Volume 0–127 anda ~3 por clique), Shift = passo 1.
   const notch = Math.max(1, Math.round(max / 40));
-  let startX, startY, startV, wheelAcc = 0;
+  let startX, startY, startV, range, moved, wheelAcc = 0;
+  // Recomeça a conta do arrasto a partir do ponto atual: trocar Shift no meio não dá salto,
+  // e passar do fim não cria "zona morta" (ao voltar, o knob responde na hora).
+  const anchor = (e, v) => { startX = e.clientX; startY = e.clientY; startV = v; range = e.shiftKey ? 640 : 200; };
   ctl.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    ctl.setPointerCapture(e.pointerId);
-    startX = e.clientX; startY = e.clientY;
-    startV = state.edit[state.slot][name];
-    el.classList.add("drag");
     ctl.focus();
+    if (e.altKey) { e.preventDefault(); setParam(name, DEFAULT[name]); return; } // Alt (⌥) + clique: volta ao padrão
+    ctl.setPointerCapture(e.pointerId);
+    anchor(e, state.edit[state.slot][name]);
+    moved = false;
+    el.classList.add("drag");
+    setFine(e.shiftKey);
   });
   ctl.addEventListener("pointermove", (e) => {
     if (startY === undefined) return;
+    if ((range === 640) !== e.shiftKey) { anchor(e, state.edit[state.slot][name]); setFine(e.shiftKey); return; } // Shift = ajuste fino
     const d = (startY - e.clientY) + (e.clientX - startX);
-    if (Math.abs(d) < 3) return; // limiar: um toque não muda o valor sem querer
-    const range = e.shiftKey ? 640 : 200; // Shift = ajuste fino
-    setParam(name, startV + (d / range) * max);
+    if (!moved && Math.abs(d) < 3) return; // limiar: um toque não muda o valor sem querer
+    moved = true;
+    const raw = startV + (d / range) * max;
+    setParam(name, raw);
+    if (raw < 0 || raw > max) anchor(e, raw < 0 ? 0 : max);
   });
-  const end = () => { startY = undefined; el.classList.remove("drag"); };
+  const end = () => { startY = undefined; el.classList.remove("drag"); setFine(false); };
   ctl.addEventListener("pointerup", end);
   ctl.addEventListener("pointercancel", end);
-  ctl.addEventListener("dblclick", openEdit);
+  ctl.addEventListener("dblclick", (e) => { if (!e.altKey) openEdit(); });
   ctl.addEventListener("wheel", (e) => {
     // Só mexe com o knob em foco (clicado ou via Tab): rolar a página por cima não muda o som no pedal.
     if (document.activeElement !== ctl) return;
     e.preventDefault();
-    wheelAcc += e.deltaY || e.deltaX; // Shift+roda vira deltaX; trackpad manda vários deltas pequenos: acumula até um "clique"
-    if (Math.abs(wheelAcc) < 50) return;
-    const dir = wheelAcc < 0 ? 1 : -1;
-    wheelAcc = 0;
+    const dir = wheelStep(e);
+    if (!dir) return;
+    setFine(e.shiftKey);
     setParam(name, state.edit[state.slot][name] + dir * (e.shiftKey ? 1 : notch));
   }, { passive: false });
+  ctl.addEventListener("blur", () => setFine(false));
+  ctl.addEventListener("keyup", (e) => { if (e.key === "Shift") setFine(false); });
   ctl.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); openEdit(); return; }
     const v = state.edit[state.slot][name];
     const big = Math.max(1, Math.round(max / 10));
-    const map = { ArrowUp: v + 1, ArrowRight: v + 1, ArrowDown: v - 1, ArrowLeft: v - 1, PageUp: v + big, PageDown: v - big, Home: 0, End: max };
-    if (e.key in map) { e.preventDefault(); setParam(name, map[e.key]); }
+    const map = { ArrowUp: v + 1, ArrowRight: v + 1, ArrowDown: v - 1, ArrowLeft: v - 1, PageUp: v + big, PageDown: v - big, Home: 0, End: max, Delete: DEFAULT[name], Backspace: DEFAULT[name] };
+    if (e.key in map) { e.preventDefault(); if (e.key.startsWith("Arrow")) setFine(e.shiftKey); setParam(name, map[e.key]); }
   });
+  // Roda do mouse e trackpad: o trackpad manda vários deltas pequenos, então acumula até um "clique"
+  // (50 px). Shift+roda chega como deltaX no Windows. Devolve +1, -1 ou 0 (ainda acumulando).
+  function wheelStep(e) {
+    wheelAcc += e.deltaY || e.deltaX;
+    if (Math.abs(wheelAcc) < 50) return 0;
+    const dir = wheelAcc < 0 ? 1 : -1;
+    wheelAcc = 0;
+    return dir;
+  }
   return el;
 }
 
@@ -734,7 +767,14 @@ function renderAll() {
 }
 
 // ------------------------------------------------------------------ clássicos do rock
-const KINDS = { all: "Todos", comp: "Compressor", drive: "Drive", fuzz: "Fuzz", dist: "Distorção", eq: "EQ", mod: "Modulação", space: "Eco e reverb" };
+const KINDS = { all: "Todos", comp: "Compressor", boost: "Boost", drive: "Drive", dist: "Distorção", fuzz: "Fuzz", eq: "EQ", mod: "Modulação", space: "Eco e reverb" };
+// Quando usar cada tipo de ganho (aparece ao filtrar a prateleira por ele).
+const KIND_USE = {
+  boost: ["Boost limpo", "solo na frente: sobe o volume sem mudar o timbre"],
+  drive: ["Overdrive", "crunch e para apertar um amp que já está quente"],
+  dist: ["Distorção", "peso a partir de um amp limpo"],
+  fuzz: ["Fuzz", "som gordo, saturado e vintage"],
+};
 let shelfKind = store.get("shelfKind", "all");
 // Tinta clara ou escura conforme a cor do gabinete (contraste do nome).
 function inkFor(hex) {
@@ -760,6 +800,9 @@ function renderShelf() {
     return `<button role="radio" data-kind="${k}" aria-checked="${k === shelfKind}">${KINDS[k]}<small>${n}</small></button>`;
   }).join("");
   $("#shelfKinds").hidden = !list.length;
+  const uses = Object.keys(KIND_USE).filter((k) => (shelfKind === "all" || shelfKind === k) && list.some((c) => c.kind === k));
+  $("#shelfUse").innerHTML = uses.length ? `<b>Quando usar:</b> ${uses.map((k) => `<span><i class="kdot k-${k}"></i><b>${KIND_USE[k][0]}</b> → ${KIND_USE[k][1]}</span>`).join("")}` : "";
+  $("#shelfUse").hidden = !uses.length;
   if (!list.length) {
     $("#shelf").innerHTML = `<p class="hint">Ainda não há clássicos para ${esc(P.MODELS[state.model].label)}: os knobs desta versão são outros (ANTI FB, COMP e EQ). Use a Biblioteca ou monte o seu no Editor.</p>`;
     return;
@@ -1313,9 +1356,22 @@ function renderTunerStrings() {
   const notes = TUNINGS[state.model][$("#tunPreset").value] || [];
   $("#tunStrings").innerHTML = notes.map((n) => `<span data-n="${n}">${n.replace(/\d/, "")}<small>${n.slice(-1)}</small></span>`).join("");
 }
+// Régua de 21 LEDs de 5 cents (-50 a +50): vermelho longe, amarelo perto, verde no centro.
+$("#tunLeds").innerHTML = Array.from({ length: 21 }, (_, k) => `<i class="${k === 10 ? "g" : Math.abs(k - 10) <= 2 ? "y" : ""}"></i>`).join("");
+function setTunerOn(on) {
+  $("#tunBox").classList.toggle("on", on);
+  $("#tunStart").setAttribute("aria-pressed", on);
+  $("#tunStart").setAttribute("aria-label", on ? "Afinador: desligar" : "Afinador: ligar");
+  $("#tunState").textContent = on ? "OUVINDO" : "DESLIGADO";
+  if (!on) {
+    $("#tunNote").textContent = "–"; $("#tunNote").className = "note idle";
+    $("#tunCents").textContent = "pise na chave e toque uma corda";
+    $$("#tunLeds i, #tunFlat, #tunSharp, #tunStrings span").forEach((x) => x.classList.remove("on", "hit"));
+  } else $("#tunCents").textContent = "toque uma corda";
+}
 function onPitch(hz) {
   const a4 = +$("#tunA4").value || 440;
-  if (!hz) { $("#tunNeedle").style.opacity = .3; return; }
+  if (!hz) { $$("#tunLeds i").forEach((x) => x.classList.remove("on")); $("#tunFlat").classList.remove("on"); $("#tunSharp").classList.remove("on"); return; }
   const notes = TUNINGS[state.model][$("#tunPreset").value] || [];
   // mira a corda da afinação mais próxima; se nenhuma estiver perto, mostra a nota cromática
   let target = null, best = Infinity;
@@ -1325,20 +1381,21 @@ function onPitch(hz) {
   else ({ name, cents } = noteFromFreq(hz, a4));
   const inTune = Math.abs(cents) <= 4;
   $("#tunNote").textContent = name.replace(/\d/, "");
-  $("#tunNote").classList.toggle("in", inTune);
-  $("#tunNote").classList.remove("idle");
+  $("#tunNote").className = `note${inTune ? " in" : ""}`;
   $("#tunCents").textContent = `${hz.toFixed(1)} Hz · ${cents > 0 ? "+" : ""}${cents} cents ${inTune ? "· afinado" : cents < 0 ? "· aperte" : "· afrouxe"}`;
-  $("#tunNeedle").style.opacity = 1;
-  $("#tunNeedle").style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
+  const k = 10 + Math.max(-10, Math.min(10, Math.round(cents / 5)));
+  $$("#tunLeds i").forEach((x, n) => x.classList.toggle("on", inTune ? Math.abs(n - 10) <= 0 : n === k));
+  $("#tunFlat").classList.toggle("on", !inTune && cents < 0);
+  $("#tunSharp").classList.toggle("on", !inTune && cents > 0);
   $$("#tunStrings span").forEach((s) => s.classList.toggle("hit", s.dataset.n === name && inTune));
 }
 $("#tunPreset").addEventListener("change", renderTunerStrings);
 $("#tunStart").addEventListener("click", async () => {
-  if (tuner.running) { tuner.stop(); $("#tunStart").textContent = "Começar a ouvir"; return; }
+  if (tuner.running) { tuner.stop(); setTunerOn(false); return; }
   try {
-    $("#tunStart").textContent = "Parar";
+    setTunerOn(true);
     await tuner.start($("#tunInput").value);
-    if (!tuner.stream) return; // parado (ou trocou de aba) enquanto o Windows pedia o microfone
+    if (!tuner.stream) return; // parado (ou trocou de aba) enquanto o sistema pedia o microfone
     const devs = await tuner.devices();
     let cur = $("#tunInput").value;
     $("#tunInput").innerHTML = `<option value="">Padrão do sistema</option>` + devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Entrada")}</option>`).join("");
@@ -1346,9 +1403,109 @@ $("#tunStart").addEventListener("click", async () => {
     const pedal = devs.find((d) => /usb-?audio|cube/i.test(d.label));
     if (!cur && pedal) { cur = pedal.deviceId; await tuner.start(cur); }
     $("#tunInput").value = cur;
-  } catch (e) { tuner.stop(); $("#tunStart").textContent = "Começar a ouvir"; toast(`Sem acesso ao áudio: ${e.message}`, true); }
+  } catch (e) { tuner.stop(); setTunerOn(false); toast(`Sem acesso ao áudio: ${e.message}`, true); }
 });
 $("#tunInput").addEventListener("change", () => { if (tuner.stream) tuner.start($("#tunInput").value); });
+
+// ------------------------------------------------------------------ metrônomo
+// Toca pela saída de áudio do computador e continua ligado em qualquer aba. Liga pela chave do pedal na aba
+// Afinador e metrônomo ou pela chave CLICK do Palco. O andamento e o compasso ficam guardados.
+const metro = new Metronome(onBeat);
+const tap = new Tap();
+{
+  const m = store.get("metro", {});
+  if (Number.isFinite(m?.bpm)) metro.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(m.bpm)));
+  if (METERS[m?.meter]) metro.meter = m.meter;
+  if (SOUNDS[m?.sound]) metro.sound = m.sound;
+  if (Number.isFinite(m?.vol)) metro.volume = Math.max(0, Math.min(1, m.vol));
+}
+$("#metMeter").innerHTML = Object.keys(METERS).map((k) => `<option>${k}</option>`).join("");
+$("#metSound").innerHTML = Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+const MET_R = 32, MET_C = 2 * Math.PI * MET_R, MET_ARC = MET_C * 0.75;
+$$("#metKnob .track, #metKnob .fill").forEach((c) => { c.setAttribute("stroke-dasharray", `${MET_ARC} ${MET_C}`); c.setAttribute("transform", "rotate(135 40 40)"); });
+const metSave = () => store.set("metro", { bpm: metro.bpm, meter: metro.meter, sound: metro.sound, vol: metro.volume });
+function renderMetro() {
+  const f = (metro.bpm - BPM_MIN) / (BPM_MAX - BPM_MIN);
+  $("#metKnob .fill").style.strokeDashoffset = MET_ARC * (1 - f);
+  $("#metKnob .ptr").style.transform = `rotate(${-135 + f * 270}deg)`;
+  $("#metKnob").setAttribute("aria-valuenow", metro.bpm);
+  $("#metKnob").setAttribute("aria-valuetext", `${metro.bpm} BPM`);
+  $("#metBpmLcd").textContent = metro.bpm;
+  if (document.activeElement !== $("#metBpm")) $("#metBpm").value = metro.bpm;
+  $("#metMeterLcd").textContent = metro.meter;
+  $("#metMeter").value = metro.meter;
+  $("#metSound").value = metro.sound;
+  $("#metVol").value = Math.round(metro.volume * 100);
+  $("#stageClickBpm").textContent = `${metro.bpm} BPM · ${metro.meter}`;
+  const m = METERS[metro.meter];
+  if ($("#metBeats").childElementCount !== m.beats || $("#metBeats").dataset.m !== metro.meter) {
+    $("#metBeats").innerHTML = Array.from({ length: m.beats }, (_, b) => `<i class="${b === 0 || m.accents.includes(b) ? "acc" : ""}"></i>`).join("");
+    $("#metBeats").dataset.m = metro.meter;
+  }
+  const on = metro.running;
+  $("#metBox").classList.toggle("on", on);
+  $("#metStart").setAttribute("aria-pressed", on);
+  $("#metStart").setAttribute("aria-label", on ? "Metrônomo: desligar" : "Metrônomo: ligar");
+  $("#metState").textContent = on ? "TOCANDO" : "DESLIGADO";
+  $("#stageClick").setAttribute("aria-pressed", on);
+  if (!on) $$("#metBeats i").forEach((x) => x.classList.remove("on"));
+}
+function setBpm(v) {
+  const n = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(v)));
+  if (!Number.isFinite(n) || n === metro.bpm) return renderMetro();
+  metro.bpm = n; metSave(); renderMetro();
+}
+function onBeat(b, accent) {
+  $$("#metBeats i").forEach((x, n) => x.classList.toggle("on", n === b));
+  for (const led of [$("#metLed"), $("#stageClick .fsw-led")]) {
+    led.classList.remove("flash", "acc"); void led.offsetWidth; // reinicia a animação
+    led.classList.add("flash"); led.classList.toggle("acc", accent === 2);
+  }
+}
+async function metroToggle() {
+  try { await metro.toggle(); } catch (e) { toast(`Sem áudio para o metrônomo: ${e.message}`, true); }
+  renderMetro();
+}
+$("#metStart").addEventListener("click", metroToggle);
+$("#stageClick").addEventListener("click", metroToggle);
+$("#metTap").addEventListener("click", () => { const b = tap.hit(); if (b) setBpm(b); });
+$("#metMinus").addEventListener("click", () => setBpm(metro.bpm - 1));
+$("#metPlus").addEventListener("click", () => setBpm(metro.bpm + 1));
+$("#metBpm").addEventListener("change", (e) => setBpm(+e.target.value || metro.bpm));
+$("#metMeter").addEventListener("change", (e) => { metro.meter = e.target.value; metro.beat = 0; metSave(); renderMetro(); });
+$("#metSound").addEventListener("change", (e) => { metro.sound = e.target.value; metSave(); });
+$("#metVol").addEventListener("input", (e) => { metro.setVolume(e.target.value / 100); metSave(); });
+{ // knob: arrastar para cima/baixo (Shift = mais fino), roda do mouse com o knob em foco e setas (Shift = de 10 em 10)
+  const k = $("#metKnob");
+  let y0 = 0, b0 = 0, px = 2, acc = 0;
+  const anchor = (e) => { y0 = e.clientY; b0 = metro.bpm; px = e.shiftKey ? 8 : 2; };
+  k.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; k.focus(); anchor(e); k.setPointerCapture(e.pointerId); k.classList.add("drag"); });
+  k.addEventListener("pointermove", (e) => {
+    if (!k.classList.contains("drag")) return;
+    if ((px === 8) !== e.shiftKey) return anchor(e); // trocar Shift no meio não dá salto
+    const raw = b0 + (y0 - e.clientY) / px;
+    setBpm(raw);
+    if (raw < BPM_MIN || raw > BPM_MAX) { y0 = e.clientY; b0 = metro.bpm; } // sem zona morta depois do fim
+  });
+  const end = () => k.classList.remove("drag");
+  k.addEventListener("pointerup", end); k.addEventListener("pointercancel", end);
+  k.addEventListener("wheel", (e) => {
+    if (document.activeElement !== k) return; // rolar a página por cima não muda o andamento
+    e.preventDefault();
+    acc += e.deltaY || e.deltaX; // trackpad: acumula; Shift+roda chega como deltaX
+    if (Math.abs(acc) < 50) return;
+    setBpm(metro.bpm + (acc < 0 ? 1 : -1));
+    acc = 0;
+  }, { passive: false });
+  k.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 10 : 1;
+    const d = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: 10, PageDown: -10 }[e.key];
+    if (d) { e.preventDefault(); setBpm(metro.bpm + d); }
+    else if (e.key === "Home") { e.preventDefault(); setBpm(BPM_MIN); }
+    else if (e.key === "End") { e.preventDefault(); setBpm(BPM_MAX); }
+  });
+}
+renderMetro();
 
 // ------------------------------------------------------------------ gabinetes (IR própria)
 // Guarda por gabinete: original (a 1ª leitura, nunca sobrescrita), atual (última leitura ou gravação) e nome.
@@ -1903,18 +2060,18 @@ $("#irFile").addEventListener("change", async (e) => {
 // soft: bytes que o pedal só preenche quando a função dona está vazia (ex.: o gabinete sugerido pelo drive).
 const DECK_ROLES = {
   guitar: [
-    { id: "drive", label: "Drive", hint: "drive, fuzz ou distorção", kinds: ["drive", "fuzz", "dist"], sec: "toneSection", own: ["type", "gain", "tone", "volume"], soft: ["cabinet", "reverb"] },
-    { id: "mod", label: "Modulação", hint: "chorus, phaser ou vibe", kinds: ["mod"], sec: "delaySection", own: ["modulation"] },
-    { id: "space", label: "Eco e reverb", hint: "delay e ambiência", kinds: ["space"], sec: "delaySection", own: ["time", "feedback", "mix", "reverb"] },
+    { id: "drive", stage: 2, label: "Drive", hint: "boost, drive, distorção ou fuzz", kinds: ["boost", "drive", "fuzz", "dist"], sec: "toneSection", own: ["type", "gain", "tone", "volume"], soft: ["cabinet", "reverb"] },
+    { id: "mod", stage: 3, label: "Modulação", hint: "chorus, phaser ou vibe", kinds: ["mod"], sec: "delaySection", own: ["modulation"] },
+    { id: "space", stage: 3, label: "Eco e reverb", hint: "delay e ambiência", kinds: ["space"], sec: "delaySection", own: ["time", "feedback", "mix", "reverb"] },
   ],
   bass: [
-    { id: "comp", label: "Compressor", hint: "compressão", kinds: ["comp"], sec: "toneSection", own: ["time"], soft: ["type", "gain", "tone", "modulation", "volume", "cabinet"] },
-    { id: "drive", label: "Drive e EQ", hint: "drive, fuzz ou equalizador", kinds: ["drive", "fuzz", "eq"], sec: "toneSection", own: ["type", "gain", "tone", "modulation", "volume"], soft: ["cabinet"] },
-    { id: "space", label: "Ambiência", hint: "reverb e eco", kinds: ["space"], sec: "delaySection", own: ["reverb", "mix", "feedback"] },
+    { id: "comp", stage: 1, label: "Compressor", hint: "compressão", kinds: ["comp"], sec: "toneSection", own: ["time"], soft: ["type", "gain", "tone", "modulation", "volume", "cabinet"] },
+    { id: "drive", stage: 2, label: "Drive e EQ", hint: "boost, drive, fuzz ou equalizador", kinds: ["boost", "drive", "fuzz", "eq"], sec: "toneSection", own: ["type", "gain", "tone", "modulation", "volume"], soft: ["cabinet"] },
+    { id: "space", stage: 3, label: "Ambiência", hint: "reverb e eco", kinds: ["space"], sec: "delaySection", own: ["reverb", "mix", "feedback"] },
   ],
   acoustic: [
-    { id: "pre", label: "Pré e EQ", hint: "equalizador ou compressor", kinds: ["eq", "comp"], sec: "toneSection", own: ["time", "modulation", "tone", "gain", "type", "volume"], soft: ["cabinet"] },
-    { id: "space", label: "Ambiência", hint: "reverb e eco", kinds: ["space"], sec: "delaySection", own: ["reverb", "mix", "feedback"] },
+    { id: "pre", stage: 1, label: "Pré e EQ", hint: "equalizador ou compressor", kinds: ["eq", "comp"], sec: "toneSection", own: ["time", "modulation", "tone", "gain", "type", "volume"], soft: ["cabinet"] },
+    { id: "space", stage: 3, label: "Ambiência", hint: "reverb e eco", kinds: ["space"], sec: "delaySection", own: ["reverb", "mix", "feedback"] },
   ],
 };
 const classicById = (id) => CLASSICS.find((c) => c.id === id && c.model === state.model);
@@ -1974,17 +2131,30 @@ function renderDeck() {
   if (key !== deckKey) {
     deckKey = key;
     const roles = DECK_ROLES[state.model];
+    // Etiqueta da etapa só no primeiro pedal de cada etapa (o afinador abre a etapa 1).
+    const STAGES = { 1: "1 · prepara o sinal", 2: "2 · cria o som", 3: "3 · coloca espaço" };
+    const seen = new Set([1]);
+    const eyebrow = (st) => {
+      if (!st || seen.has(st)) return `<span class="dstage" aria-hidden="true"></span>`;
+      seen.add(st);
+      return `<span class="dstage s${st}">${STAGES[st]}</span>`;
+    };
+    const tunerSlot = `<div class="dslot tunslot"><span class="dstage s1">${STAGES[1]}</span>
+      <button class="dtun" data-deck-tuner aria-label="Afinador: abrir o pedal afinador">
+        <span class="dtun-brand">TUNE</span><span class="dtun-lcd">E</span>
+        <span class="dtun-leds" aria-hidden="true">${"<i></i>".repeat(4)}<i class="g"></i>${"<i></i>".repeat(4)}</span><span class="dtun-pad"></span></button>
+      <span class="dlabel">Afinador · abrir</span></div>`;
     const pedal = (r) => {
       const x = d[r.id], c = x && classicById(x.id);
       if (!c) {
-        return `<div class="dslot" data-role="${r.id}">
+        return `<div class="dslot" data-role="${r.id}">${eyebrow(r.stage)}
           <button class="dempty" data-deck-pick="${r.id}" aria-label="Escolher ${esc(r.label)}: ${esc(r.hint)}">
             <span class="plus" aria-hidden="true">+</span><b>${esc(r.label)}</b><small>${esc(r.hint)}</small></button>
           <span class="dlabel">${state.model === "guitar" && r.id === "drive" ? "vazio: amp limpo" : "vazio"}</span></div>`;
       }
       const [ink, ink2] = inkFor(c.color), on = x.on !== false;
       const a = (n) => Math.round(-135 + (P.clampParams(c.params)[n] / P.PARAM_MAX[n]) * 270);
-      return `<div class="dslot" data-role="${r.id}">
+      return `<div class="dslot" data-role="${r.id}">${eyebrow(r.stage)}
         <div class="mini dk${on ? "" : " off"}" style="--c:${c.color};--ink:${ink};--ink-2:${ink2};--i:0">
           <span class="box">
             <span class="dots" aria-hidden="true">${SHELF_DOTS[state.model].map((n) => `<i style="--a:${a(n)}deg"></i>`).join("")}</span>
@@ -2003,14 +2173,15 @@ function renderDeck() {
     const cabN = Math.max(0, Math.min(8, Math.round(+d.cab || 0)));
     const sugg = deckParams({ ...d, cab: 0 }).cabinet;
     const ci = cabN ? cabInfo(cabN) : null;
-    const cab = `<div class="dslot cabslot" data-role="cab">
+    const cab = `<div class="dslot cabslot" data-role="cab"><span class="dstage" aria-hidden="true"></span>
       <button class="dcab${cabN ? "" : " auto"}" data-deck-cab aria-label="Gabinete: ${cabN ? `Gabinete ${cabN}, ${esc(ci.name)}` : `automático, Gabinete ${sugg}`}. Trocar">
         ${cabN ? (ci.lib ? cabSvg(ci.lib, "dk" + cabN) : GENERIC_CAB(cabN)) : GENERIC_CAB(sugg)}
       </button>
       <span class="dlabel">${cabN ? `Gab. ${cabN} · ${esc(ci.name)}` : `Gab. ${sugg} · automático`}</span></div>`;
     $("#deckBoard").innerHTML = `<div class="jack" aria-hidden="true"><i></i><span>Instrumento</span></div>
-      ${roles.map((r, i) => deckCable(i) + pedal(r)).join("")}
-      ${deckCable(roles.length)}${cab}${deckCable(roles.length + 1)}
+      ${deckCable(0)}${tunerSlot}
+      ${roles.map((r, i) => deckCable(i + 1) + pedal(r)).join("")}
+      ${deckCable(roles.length + 1)}${cab}${deckCable(roles.length + 2)}
       <div class="jack" aria-hidden="true"><i></i><span>Saída</span></div>`;
   }
   // a pedaleira está tocando? (se os knobs mudaram depois, avisa e oferece aplicar de novo)
@@ -2078,6 +2249,7 @@ async function deckPickCab() {
 }
 
 $("#deckBoard").addEventListener("click", (e) => {
+  if (e.target.closest("[data-deck-tuner]")) return $("#tb-tuner").click();
   const pick = e.target.closest("[data-deck-pick]");
   if (pick) return deckPick(pick.dataset.deckPick);
   if (e.target.closest("[data-deck-cab]")) return deckPickCab();
@@ -2155,7 +2327,7 @@ $$(".tabs button").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.tab === "cabs") renderCabsTab();
   if (b.dataset.tab === "library") renderLibrary();
   if (b.dataset.tab === "stage") renderStage();
-  if (b.dataset.tab !== "tuner" && tuner.running) { tuner.stop(); $("#tunStart").textContent = "Começar a ouvir"; }
+  if (b.dataset.tab !== "tuner" && tuner.running) { tuner.stop(); setTunerOn(false); }
   moveTabInk();
   closeHelp(); closeMenus();
 }));
@@ -2360,7 +2532,7 @@ function captureKey(title, current) {
     const onKey = (e) => {
       if (e.key === "Escape" || e.key === "Tab" || e.key === "Enter") return;
       e.preventDefault(); e.stopPropagation();
-      if (e.ctrlKey || e.altKey || e.metaKey) { $("#keyCap").textContent = "Sem Ctrl/Alt: escolha uma tecla sozinha"; return; }
+      if (e.ctrlKey || e.altKey || e.metaKey) { $("#keyCap").textContent = `Sem ${MOD}/Alt: escolha uma tecla sozinha`; return; }
       if (e.key === "Backspace") { got = ""; $("#keyCap").textContent = "sem tecla"; return; }
       if (!keyOk(e.code)) { $("#keyCap").textContent = "Essa tecla não pode ser usada"; return; }
       got = normCode(e.code);
@@ -2492,6 +2664,13 @@ document.addEventListener("keydown", (e) => {
   }
 }, true);
 
+// ------------------------------------------------------------------ atalhos no Mac
+if (IS_MAC) {
+  $("#btnUndo").title = "Desfazer (⌘Z)"; $("#btnUndo").setAttribute("aria-keyshortcuts", "Meta+Z");
+  $("#btnRedo").title = "Refazer (⌘⇧Z)"; $("#btnRedo").setAttribute("aria-keyshortcuts", "Meta+Shift+Z");
+  $("#knobResetHint").innerHTML = "<kbd>⌥</kbd>+clique ou <kbd>⌫</kbd> volta o knob ao padrão.";
+}
+
 // ------------------------------------------------------------------ janela do app (Windows)
 // O AuroraRIG.exe abre a interface numa janela própria sem barra de título e expõe estas duas funções.
 if (typeof window.janelaMinimizar === "function") {
@@ -2507,8 +2686,9 @@ if (typeof window.janelaMinimizar === "function") {
 // Textos curtos onde costuma surgir dúvida antes de mexer no pedal.
 const HELP = {
   model: ["Qual versão escolher?", "<p>Escolha a versão do <b>seu</b> pedal: Guitarra, Baixo ou Violão (AC). Cada uma tem outros knobs na mesma memória.</p><p>Com a versão errada, os valores aparecem trocados e salvar grava números sem sentido para o seu pedal. Ao conectar, o app avisa se o pedal se identificar como outra versão.</p>"],
-  save: ["Ler, descartar e salvar", "<p><b>Mexer num knob</b> já toca no pedal, mas só fica até ele ser desligado.</p><p><b>Salvar no pedal</b> grava A, B e C na memória (antes guarda um backup). <b>Ler do pedal</b> traz o que está gravado. <b>Descartar</b> volta ao último que foi lido, sem mexer no pedal.</p><p>Errou? <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz.</p>"],
+  save: ["Ler, descartar e salvar", `<p><b>Mexer num knob</b> já toca no pedal, mas só fica até ele ser desligado.</p><p><b>Salvar no pedal</b> grava A, B e C na memória (antes guarda um backup). <b>Ler do pedal</b> traz o que está gravado. <b>Descartar</b> volta ao último que foi lido, sem mexer no pedal.</p><p>Errou? <kbd>${MOD}</kbd>+<kbd>Z</kbd> desfaz.</p>`],
   cabs: ["Gabinetes com segurança", "<p>1. <b>Ler os 8 do pedal</b>: guarda as IRs originais no app (não grava nada).</p><p>2. <b>Backup completo</b> (aba Backup): um arquivo seu com presets e gabinetes.</p><p>3. Ao trocar, use <b>Ouvir</b> antes de <b>Gravar</b>: ouvir não grava. Cada gravação é conferida byte a byte e o original sempre pode voltar.</p>"],
+  order: ["A ordem dos pedais", "<p>Uma regra resolve quase tudo: <b>1. prepara o sinal</b> (afinador, wah, compressor), <b>2. cria o som</b> (drive, fuzz, distorção) e <b>3. coloca espaço</b> (modulação, delay e reverb). Um delay antes do drive é distorcido junto e as repetições embolam.</p><p>Na CUBE Baby a ordem dos efeitos é fixa: na tábua você escolhe o som de cada etapa, e ela já mostra cada pedal no lugar certo.</p><p><b>Amp com loop de efeitos:</b> o ganho fica na frente do amp; modulação, delay e reverb vão no loop (send/return), depois do pré, e soam limpos.</p><p><b>Exceções que funcionam:</b> fuzz vintage antes do wah, porque reage melhor direto da guitarra. Boost antes do drive dá mais ganho; depois dele, só sobe o volume do solo. Pedal de volume antes do drive age como o volume da guitarra; depois, baixa o volume sem mudar o timbre.</p>"],
   stage: ["Palco: trocar de som sem pisar no pedal", "<p>O pedal não deixa o computador trocar de preset (A, B, C). Então o app manda o <b>timbre inteiro</b> da cena para o preset em que o pedal está: diga qual é ali ao lado.</p><p>Cada cena tem uma tecla (1, 2, 3…) que você escolhe em <b>Editar cenas → Tecla</b>. Page Up/Page Down passam de cena, e controladoras de pé USB que imitam teclado também funcionam.</p><p>Nada é gravado. Ao desligar o pedal ou trocar de preset no pé, volta o que está salvo. As teclas só valem com esta aba aberta e a janela do app em primeiro plano.</p>"],
   backup: ["Que backup usar?", "<p><b>Histórico</b>: só presets, automático. “Abrir no editor” mostra o que muda e não grava.</p><p><b>Backup completo</b>: presets + 8 gabinetes, direto do pedal.</p><p><b>Dados do app</b>: biblioteca, pedaleiras, cenas do Palco e originais, para outro computador. Importar junta sem apagar nada.</p>"],
 };

@@ -4,85 +4,205 @@
 
 # Aurora RIG
 
-**Editor de timbres para as pedaleiras CUVAVE / M-VAVE CUBE Baby.**
-Knobs, presets, uma pedaleira montada na tela e gabinetes (IR) próprios, direto pelo cabo USB.
+**Editor gratuito para as pedaleiras CUVAVE / M-VAVE CUBE Baby.**<br>
+Ajuste os knobs ao vivo, monte a pedaleira na tela, troque de timbre pelo teclado no palco
+e grave gabinetes (IR) próprios, tudo pelo cabo USB.
 
-![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-2b2f36?logo=windows&logoColor=white)
-![Go](https://img.shields.io/badge/Go-launcher-00add8?logo=go&logoColor=white)
-![Web MIDI](https://img.shields.io/badge/Web%20MIDI-SysEx-9a6bff)
-![Sem build](https://img.shields.io/badge/interface-HTML%20%2B%20JS%20puro-3fb8ff)
+[![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows-2b2f36?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
+[![Baixar para macOS](https://img.shields.io/badge/Baixar-macOS-2b2f36?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
+[![Baixar para Linux](https://img.shields.io/badge/Baixar-Linux-2b2f36?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
+
+[![Versão](https://img.shields.io/github/v/release/lucasrmonteiro07/aurora-rig?label=vers%C3%A3o&color=4af0b0)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-4af0b0)](LICENSE)
 
-<img src="docs/img/editor.png" alt="Editor do Aurora RIG" width="900">
+<img src="docs/img/editor.png" alt="Editor do Aurora RIG com os knobs da CUBE Baby" width="900">
 
 </div>
 
----
+## O que ele faz
 
-## Destaques
+O CubeSuite oficial grava presets. O Aurora RIG faz isso e transforma a CUBE Baby num rig que você monta e toca
+pela tela:
 
 | | |
 |---|---|
-| 🎛️ **Editor ao vivo** | Os 10 knobs e os 3 footswitches da CUBE na tela. Cada mudança vai para o pedal na hora. |
-| 🧩 **Monte sua pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. |
-| 🎸 **Clássicos** | 49 pedais de visual próprio que levam o preset para perto de um som famoso, com **Comparar Antes/Depois**. |
-| 🔊 **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base, sempre com o original guardado. |
-| 🎤 **Palco** | Cenas para trocar de timbre pela tela ou pelo teclado (teclas que você escolhe, Page Up/Down para passar), sem pisar no pedal. Controladoras de pé USB que imitam teclado também servem. |
-| 📚 **Biblioteca** | 62 timbres prontos de 14 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com filtro por estilo e exportação em JSON. |
-| 🛟 **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. **Backup completo** (presets + 8 gabinetes) num arquivo, e os presets de fábrica, sempre mostrando o que muda antes. |
-| ↩️ **Desfazer** | Ctrl+Z e Ctrl+Y no editor; copiar ou trocar presets A, B e C de lugar. Guia do pedal (modos e atalhos) e avisos quando um knob desliga o efeito. |
-| 🎯 **Afinador** | Guitarra e baixo (4, 5 e 6 cordas), pela entrada de áudio do computador. |
-| 🧪 **Simular** | Toda a interface funciona sem o pedal, para conhecer ou testar. |
+| **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela. Cada mudança toca no pedal na hora, antes de salvar. |
+| **Pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. A tábua segue a ordem do sinal (prepara, cria o som, coloca espaço). |
+| **Clássicos** | 66 pedais com visual próprio (30 de guitarra, 23 de baixo e 13 de violão) que levam o timbre para perto de um som famoso, com **Comparar** antes e depois e uma dica de quando usar cada tipo de drive. |
+| **Palco** | Cenas para trocar de timbre clicando ou por teclas que você escolhe, sem pisar no pedal. Controladoras de pé USB que imitam teclado também servem. |
+| **Biblioteca** | 62 timbres prontos em 14 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com exportação em arquivo. |
+| **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base. Ouça no pedal antes de gravar; o original fica guardado. |
+| **Afinador e metrônomo** | Dois pedais na tela: o afinador (guitarra, violão e baixo de 4, 5 e 6 cordas) ouve a entrada de áudio do pedal; o metrônomo tem knob de andamento, tap, compassos e uma chave CLICK no Palco. |
+| **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. Desfazer e refazer nas edições dos presets. |
 
-Funciona com as três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. O seletor no topo troca o painel
-inteiro (knobs, cores, pedais, timbres e afinações).
-
-## Telas
+Serve nas três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. O seletor no topo troca o painel
+inteiro (knobs, cores, pedais, timbres e afinações). Sem o pedal, o botão **Simular** deixa conhecer tudo.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/pedaleira.png" alt="Monte sua pedaleira"><br><b>Pedaleira:</b> arraste os clássicos para a tábua e ela vira o preset, ao vivo.</td>
-<td width="50%"><img src="docs/img/gabinetes.png" alt="Base de gabinetes"><br><b>Gabinetes:</b> 15 caixas com desenho e curva próprios, para ouvir e gravar no pedal.</td>
+<td width="50%"><img src="docs/img/pedaleira.png" alt="Aba Pedaleira"><br><b>Pedaleira:</b> os clássicos na tábua viram o preset, ao vivo.</td>
+<td width="50%"><img src="docs/img/gabinetes.png" alt="Aba Gabinetes"><br><b>Gabinetes:</b> 15 caixas para ouvir e gravar no pedal.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/img/palco.png" alt="Palco"><br><b>Palco:</b> cada chave é uma cena; troque de timbre clicando ou pela tecla que você escolher, sem pisar no pedal.</td>
+<td colspan="2"><img src="docs/img/palco.png" alt="Aba Palco"><br><b>Palco:</b> cada chave é uma cena; troque de timbre clicando ou pela tecla escolhida.</td>
 </tr>
 </table>
 
-## Como usar
+## Instalar
 
-1. Baixe o `AuroraRIG.exe` na página de **Releases**.
-2. Feche outros programas que usem o MIDI do pedal (como o CubeSuite).
-3. Ligue o pedal no USB, abra o Aurora RIG e clique em **Conectar**.
+Baixe o arquivo do seu sistema em **[Releases](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)**.
 
-O app abre numa janela própria, ocupando a tela, e guarda tudo no seu computador
-(`%LOCALAPPDATA%\AuroraRIG`). Ele usa o **Microsoft Edge WebView2**, que já vem no Windows 10 e 11.
+<details open>
+<summary><b>Windows 10 e 11</b></summary>
 
-> **Antes de trocar uma IR pela primeira vez:** clique em **Ler os 8 do pedal** e depois em **Baixar backup**.
-> Assim os gabinetes de fábrica ficam guardados num arquivo seu, além de no app.
+1. Baixe o `AuroraRIG.exe`.
+2. Abra. O app usa o Microsoft Edge WebView2, que já vem no Windows.
+
+Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**
+(o app não tem assinatura paga da Microsoft).
+
+</details>
+
+<details>
+<summary><b>macOS 11 ou mais novo</b></summary>
+
+1. Baixe `AuroraRIG-macOS-AppleSilicon.zip` (Macs M1, M2, M3…) ou `AuroraRIG-macOS-Intel.zip`.
+2. Descompacte e arraste o **AuroraRIG** para **Aplicativos**.
+3. Tenha o **Google Chrome**, o **Microsoft Edge** ou o **Brave** instalado. O app abre numa janela própria de um
+   deles, porque o Safari não tem o Web MIDI que o pedal usa.
+
+Na primeira vez o macOS bloqueia, porque o app não é assinado pela Apple. Abra **Ajustes do Sistema →
+Privacidade e Segurança** e clique em **Abrir Mesmo Assim**. Se aparecer "está danificado", rode no Terminal:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/AuroraRIG.app
+```
+
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+1. Baixe `AuroraRIG-Linux-x64.tar.gz` (a maioria dos PCs) ou `AuroraRIG-Linux-arm64.tar.gz`.
+2. Descompacte e rode o instalador, que cria o atalho no menu (sem sudo):
+
+   ```sh
+   tar xzf AuroraRIG-Linux-x64.tar.gz
+   ./AuroraRIG/instalar.sh
+   ```
+
+3. Tenha o **Google Chrome**, o **Chromium**, o **Microsoft Edge** ou o **Brave** instalado. Para usar outro:
+   `AURORA_NAVEGADOR=/caminho/do/navegador aurora-rig`.
+
+Para remover: `./AuroraRIG/desinstalar.sh` (seus timbres continuam em `~/.config/AuroraRIG`).
+
+</details>
+
+## Primeiros passos
+
+1. Feche o CubeSuite e outros programas que usem o MIDI do pedal.
+2. Ligue a CUBE Baby no USB, abra o Aurora RIG, escolha a versão do seu pedal no topo e clique em **Conectar**.
+   No macOS e no Linux o navegador pede para liberar os dispositivos MIDI: aceite.
+3. Mexa nos knobs: o som muda na hora, mas some ao desligar o pedal.
+4. Gostou? **Salvar no pedal** grava os presets A, B e C (antes o app guarda um backup).
+5. Na aba **Backup**, clique em **Backup completo** e guarde o arquivo: são os seus presets e os 8 gabinetes.
+
+> **Antes de trocar a primeira IR:** na aba **Gabinetes**, clique em **Ler os 8 do pedal** e depois em
+> **Backup e fábrica → Baixar os originais**. Assim os gabinetes de fábrica ficam num arquivo seu, além de no app.
+
+| Atalho | Windows e Linux | macOS |
+|---|---|---|
+| Salvar no pedal | <kbd>Ctrl</kbd>+<kbd>S</kbd> | <kbd>⌘</kbd>+<kbd>S</kbd> |
+| Desfazer / refazer | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>⌘</kbd>+<kbd>Z</kbd> / <kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>Z</kbd> |
+| Trocar de preset no editor | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> |
+| Passar de cena no Palco | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> |
+
+## Problemas comuns
+
+<details>
+<summary><b>O pedal não conecta</b></summary>
+
+- Feche o CubeSuite: só um programa por vez usa o MIDI do pedal.
+- Troque o cabo: muitos cabos USB só carregam e não passam dados.
+- No macOS e no Linux, confira se o app abriu no Chrome, Edge, Brave ou Chromium. Se você recusou o pedido de MIDI,
+  libere o MIDI nas permissões do site, pelo menu da janela do app.
+- Se ficar parado em "Conectando…", desligue o cabo, ligue de novo e clique em **Conectar** mais uma vez.
+
+</details>
+
+<details>
+<summary><b>Mudei o som e ele sumiu ao desligar o pedal</b></summary>
+
+Mexer nos knobs só toca ao vivo. Para ficar no pedal, clique em **Salvar no pedal**. O Palco também só toca ao vivo:
+as cenas ficam no app.
+
+</details>
+
+<details>
+<summary><b>Dá para trocar de preset (A, B, C) pelo computador?</b></summary>
+
+Não: o pedal ignora esse comando pelo USB. O Palco contorna isso mandando o timbre inteiro ao vivo para o preset
+em que o pedal está.
+
+</details>
+
+<details>
+<summary><b>O Aurora RIG melhora o hardware do pedal?</b></summary>
+
+Não. O pré da entrada, os conversores (AD/DA) e a faixa dinâmica são peças da placa e do firmware de fábrica,
+e nenhum programa pelo USB troca isso. O ruído e o headroom continuam os mesmos.
+
+O app mexe só no que o pedal deixa mudar: os valores dos knobs, os presets A, B e C e os 8 gabinetes (IR).
+É aí que dá para ganhar som de verdade: timbres mais bem ajustados e, principalmente, gabinetes melhores, que pesam
+muito no resultado. Ou seja, ele tira mais do pedal que você já tem; não o transforma em outro.
+
+</details>
+
+<details>
+<summary><b>Onde ficam meus timbres?</b></summary>
+
+No seu computador: `%LOCALAPPDATA%\AuroraRIG` (Windows), `~/Library/Application Support/AuroraRIG` (macOS) ou
+`~/.config/AuroraRIG` (Linux). Para levar para outro computador, use a seção **Dados do app** na aba **Backup**.
+
+</details>
+
+## O que já foi testado
+
+| | Situação |
+|---|---|
+| Ler e salvar presets, editar ao vivo | Testado num pedal real (versão Guitarra) |
+| Faixas dos knobs do Baixo e do Violão | Vêm do CubeSuite oficial; ainda sem teste num pedal dessas versões |
+| Gravar gabinetes (IR) | Testado no modo Simular e com um pedal de mentira nos testes automáticos. Faça o backup antes |
+| Gravar IR no Baixo | Bloqueado; no Violão é liberado com aviso |
+| Linux | Testado com o Google Chrome |
+| macOS | Compila e empacota; ainda sem teste num Mac |
+
+Testou em algo que não está aqui? Conte numa [issue](https://github.com/lucasrmonteiro07/aurora-rig/issues).
 
 ## Como funciona
 
 ```mermaid
 flowchart LR
-  A[AuroraRIG.exe] -->|serve a interface embutida| B[Janela WebView2]
+  A[Aurora RIG] -->|serve a interface embutida| B[Janela: WebView2 no Windows,<br>Chrome/Edge no macOS e Linux]
   B -->|Web MIDI + SysEx| C((CUBE Baby))
   B -->|localStorage| D[(Timbres, pedaleira, backups)]
 ```
 
-- **`main.go`**: abre a janela (sem barra de título), serve a interface em `127.0.0.1:47821` e libera o MIDI só para ela.
-  Só atende pedidos com o endereço do próprio app (protege contra DNS rebinding) e manda uma política de conteúdo
-  que só deixa rodar os scripts do próprio app.
-- **Palco**: o pedal não aceita trocar de preset por USB (Program Change é ignorado). A cena manda o timbre inteiro
-  ao vivo para o preset em que o pedal está, só os valores que mudam. Nada é gravado.
-- **`web/`**: a interface inteira, em HTML, CSS e JavaScript puro, sem etapa de build.
-- O protocolo é SysEx: `F0 <7 bits( 00 59 tipo tamanho conteúdo checksum )> F7`.
-  O banco de presets tem 48 bytes (16 por preset) na memória 5. Cada knob também tem um endereço ao vivo.
+Um executável pequeno em Go serve a interface em `127.0.0.1:47821` e a abre numa janela. A interface conversa com o
+pedal por Web MIDI com SysEx. Nada sai do computador.
+
+- **`main.go`**: o servidor local. Só atende o endereço do próprio app (protege contra DNS rebinding) e manda uma
+  política de conteúdo que só deixa rodar os scripts do app.
+- **`main_windows.go`**: a janela WebView2, sem barra de título.
+- **`main_unix.go`** (macOS e Linux): acha o Chrome, Edge, Brave, Chromium ou Vivaldi, abre o app numa janela própria
+  com um perfil separado e encerra quando ela fecha.
+- **`web/`**: a interface inteira em HTML, CSS e JavaScript puro, sem etapa de build.
 
 <details>
-<summary><b>Mapa dos knobs nas três versões</b></summary>
+<summary><b>Protocolo e mapa dos knobs</b></summary>
 
-A posição do knob no painel define o byte do preset:
+As mensagens são SysEx: `F0 <7 bits( 00 59 tipo tamanho conteúdo checksum )> F7`. O banco de presets tem 48 bytes
+(16 por preset) na memória 5, e cada knob também tem um endereço ao vivo. A posição do knob no painel define o byte:
 
 | posição | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -91,78 +211,79 @@ A posição do knob no painel define o byte do preset:
 | Baixo | VOLUME | IR CAB | TIME | SPACE | MOD | COMP | BASS | MID | TREB | BOOST |
 | Violão | VOLUME | IR CAB | TIME | SPACE | MOD | ANTI FB | COMP | BASS | MID | TREB |
 
-Os bytes 10, 11 e 12 são os footswitches. A versão Guitarra foi conferida num pedal real. As faixas de Baixo e Violão
-ainda não foram testadas num pedal dessas versões. A gravação de IR fica bloqueada no Baixo; no Violão ela é liberada
-com aviso, porque o endereço dos gabinetes foi confirmado por outro projeto da comunidade (não por nós).
+Os bytes 10, 11 e 12 são os footswitches. No Violão, o endereço dos gabinetes foi confirmado por outro projeto da
+comunidade, não por nós.
 
 </details>
 
 <details>
-<summary><b>Gabinetes (IR)</b></summary>
+<summary><b>Formato dos gabinetes (IR)</b></summary>
 
-Cada gabinete é um setor de 4096 bytes na flash (memória 0, a partir de `0x69000`): 4 bytes de presença,
-o **nível** em float32 (no CubeSuite, “distância do mic”; o app limita a 5–95% porque numa das pontas o som some) e 512 amostras float32 a 48 kHz. O app reamostra qualquer
-`.wav` para 48 kHz (sinc com janela), corta o silêncio do início, escolhe o canal (mistura, esquerdo ou direito),
-pode converter para **fase mínima** (põe o corpo de uma IR longa dentro dos 10,7 ms), suaviza o corte e normaliza o pico.
-**Ouvir no pedal** toca a IR na RAM, sem gravar. **Gravar** confere o endereço dos gabinetes que o próprio pedal
-informa (memória 0, `0x2100`), apaga o setor, grava só os bytes necessários (como o CubeSuite, quando o setor
-termina em `FF`), lê tudo de volta e confere byte a byte.
+Cada gabinete é um setor de 4096 bytes na flash (memória 0, a partir de `0x69000`): 4 bytes de presença, a distância
+do microfone em float32 (o app limita a 5–95%, porque numa das pontas o som some) e 512 amostras float32 a 48 kHz.
 
-Diferente do CubeSuite oficial (segundo outro projeto da comunidade), o app lê certo WAV de 32 bits e estéreo e
-converte 44,1 kHz para 48 kHz em vez de tocar a IR mais aguda. **Ouvir a atual / Ouvir a nova** compara as duas
-no pedal antes de gravar. **De fábrica (CubeSuite)…** regrava os gabinetes de fábrica a partir dos arquivos que vêm
-na pasta `bin` do CubeSuite, conferindo com os originais lidos do pedal.
+Ao importar um `.wav`, o app reamostra para 48 kHz (sinc com janela), corta o silêncio do início, escolhe o canal,
+pode converter para fase mínima (põe o corpo de uma IR longa dentro dos 10,7 ms), suaviza o corte e normaliza o pico.
+WAV de 32 bits, estéreo e de 44,1 kHz são lidos certo.
 
-As caixas da base são geradas no próprio app a partir da curva de resposta típica de cada uma (fase mínima).
-São aproximações, não gravações dos gabinetes originais.
+**Ouvir no pedal** toca a IR na RAM, sem gravar. **Gravar** confere o chip e o endereço dos gabinetes que o próprio
+pedal informa, lê o que está lá (e avisa se mudou fora do app), apaga o setor, grava só os bytes necessários,
+lê tudo de volta e confere byte a byte. **De fábrica (CubeSuite)…** regrava os originais a partir dos arquivos da
+pasta `bin` do CubeSuite.
+
+As 15 caixas da base são geradas no app a partir da curva de resposta típica de cada uma. São aproximações, não
+gravações dos gabinetes originais.
 
 </details>
-
-## Estrutura
-
-```
-aurora-rig/
-├── main.go               # app do Windows: janela WebView2 + servidor local
-├── go.mod / go.sum
-├── rsrc_windows_amd64.syso  # ícone e versão do .exe (gerado de winres/)
-├── winres/               # ícones e dados do executável
-├── web/                  # a interface (vai embutida no .exe)
-│   ├── index.html · app.css · app.js
-│   ├── protocol.js       # SysEx, banco e modelos (Guitarra, Baixo, Violão)
-│   ├── midi.js           # conexão com o pedal e o simulador
-│   ├── ir.js             # formato dos gabinetes e leitura de WAV
-│   ├── cablib.js         # base de gabinetes (curvas e desenhos)
-│   ├── presets.js        # timbres prontos e clássicos
-│   └── tuner.js          # afinador
-├── tests/                # testes em Node, sem dependências
-├── LICENSE               # MIT
-└── docs/img/             # imagens deste README
-```
 
 ## Desenvolver
 
 Requisitos: **Go 1.27+** e **Node 20+** (só para os testes).
 
-```powershell
-npm test                                                   # protocolo, IR e afinador
-go build -ldflags "-H windowsgui -s -w" -o AuroraRIG.exe .  # gera o executável
+```sh
+npm test                    # protocolo, IR, MIDI (com um pedal de mentira) e afinador
+go test ./...               # servidor local
+go run tools/empacotar.go   # gera em dist/ os pacotes de Windows, macOS e Linux
 ```
 
-Para mexer só na interface, sirva a pasta `web/` e abra no Edge ou no Chrome:
+O Go compila para macOS e Linux a partir de qualquer sistema (sem CGO). A versão dos pacotes vem de
+`winres/winres.json`. Só o executável do Windows: `go build -ldflags "-H windowsgui -s -w" -o AuroraRIG.exe .`
 
-```powershell
+Para mexer só na interface, sirva a pasta `web/` e abra no Chrome ou no Edge:
+
+```sh
 python -m http.server 47822 --directory web
 ```
 
 Ao trocar o ícone, gere de novo o `rsrc_windows_amd64.syso` com
 [`go-winres`](https://github.com/tc-hib/go-winres): `go-winres make --arch amd64`.
 
+```
+aurora-rig/
+├── main.go               # servidor local (todos os sistemas)
+├── main_windows.go       # janela WebView2 do Windows
+├── main_unix.go          # macOS e Linux: janela de app do Chrome/Edge/Brave
+├── tools/empacotar.go    # pacotes dos três sistemas em dist/
+├── winres/               # ícones e versão (o .syso do Windows sai daqui)
+├── web/                  # a interface, embutida no executável
+│   ├── index.html · app.css · app.js
+│   ├── protocol.js       # SysEx, banco e versões (Guitarra, Baixo, Violão)
+│   ├── midi.js           # conexão com o pedal e o simulador
+│   ├── ir.js             # formato dos gabinetes e leitura de WAV
+│   ├── cablib.js         # base de gabinetes (curvas e desenhos)
+│   ├── presets.js        # timbres prontos e clássicos
+│   └── tuner.js          # afinador
+├── tests/                # testes em Node, sem dependências
+└── docs/img/             # imagens deste README
+```
+
 ## Aviso
 
-Projeto independente, sem ligação com a M-VAVE ou a CUVAVE. **CUBE Baby**, **M-VAVE** e **CUVAVE** são marcas
-dos seus donos. Os pedais da aba Clássicos têm nome e visual próprios; o pedal famoso aparece só como referência
-de som ("estilo …"). Gravar na memória do pedal é por sua conta: guarde um backup antes.
+Projeto independente, sem ligação com a M-VAVE ou a CUVAVE. **CUBE Baby**, **M-VAVE** e **CUVAVE** são marcas dos
+seus donos. Os pedais da aba Clássicos têm nome e visual próprios; o pedal famoso aparece só como referência de som
+("estilo …"). Gravar na memória do pedal é por sua conta: faça o backup antes.
 
 ## Licença
 
-[MIT](LICENSE): pode usar, copiar, modificar e distribuir, inclusive em projetos comerciais, mantendo o aviso de copyright.
+[MIT](LICENSE): pode usar, copiar, modificar e distribuir, inclusive em projetos comerciais, mantendo o aviso de
+copyright.

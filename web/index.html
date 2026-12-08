@@ -70,7 +70,7 @@
   <button role="tab" id="tb-stage" aria-controls="tab-stage" data-tab="stage"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M18.4 5.6l-2.1 2.1"/><path d="M7 21l3-9h4l3 9"/><path d="M5 21h14"/></svg>Palco</button>
   <button role="tab" id="tb-library" aria-controls="tab-library" data-tab="library"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.8 14.4-3-.8"/></svg>Biblioteca</button>
   <button role="tab" id="tb-cabs" aria-controls="tab-cabs" data-tab="cabs"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="12" r="3.5"/><circle cx="17" cy="9" r="1.5"/><circle cx="17" cy="15" r="1.5"/></svg>Gabinetes</button>
-  <button role="tab" id="tb-tuner" aria-controls="tab-tuner" data-tab="tuner"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-6"/><circle cx="12" cy="16" r="1.2"/></svg>Afinador</button>
+  <button role="tab" id="tb-tuner" aria-controls="tab-tuner" data-tab="tuner"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-6"/><circle cx="12" cy="16" r="1.2"/></svg>Afinador e metrônomo</button>
   <button role="tab" id="tb-backup" aria-controls="tab-backup" data-tab="backup"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>Backup</button>
   <button role="tab" id="tb-log" aria-controls="tab-log" data-tab="log"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l4 4-4 4M11 17h8"/></svg>Log MIDI</button>
 </nav>
@@ -129,7 +129,8 @@
     </div>
     <p class="unitnote" id="unitNote" role="status" hidden></p>
     <p class="hint center">Clique no footswitch para escolher o preset (ou teclas <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) e na luz acima dele para ligar/desligar o bloco.
-      Knobs: arraste, use a roda do mouse ou clique no valor para digitar.</p>
+      Knobs: arraste (com <kbd>Shift</kbd> fica mais fino e mostra o passo exato), use a roda do mouse ou clique no valor para digitar.
+      <span id="knobResetHint"><kbd>Alt</kbd>+clique ou <kbd>Delete</kbd> volta o knob ao padrão.</span></p>
 
     <div class="details">
       <article class="panel" id="ampPanel" style="--c: var(--amp)">
@@ -195,6 +196,7 @@
           <span class="deck-state" id="deckState" role="status"></span>
           <button class="btn small ghost" id="deckReapply" hidden>Aplicar de novo</button>
           <button class="btn small ghost" id="deckClear">Esvaziar</button>
+          <button class="help" data-help="order" aria-label="Ajuda: a ordem dos pedais">?</button>
         </div>
       </header>
       <div class="deckboard" id="deckBoard"></div>
@@ -214,6 +216,7 @@
           <div class="seg kinds" id="shelfKinds" role="radiogroup" aria-label="Tipo de pedal"></div>
         </div>
       </header>
+      <p class="kind-use" id="shelfUse" hidden></p>
       <div class="shelf-grid" id="shelf"></div>
     </section>
   </section>
@@ -240,6 +243,9 @@
       <div class="stage-head">
         <span class="stage-brand">AURORA <b>STAGE</b></span>
         <div class="stage-lcd" id="stageNow" aria-live="polite"></div>
+        <button class="click-sw" id="stageClick" aria-pressed="false" title="Liga e desliga o metrônomo (ajuste na aba Afinador e metrônomo)">
+          <i class="fsw-led"></i><span class="metal"></span><span class="click-txt"><b>CLICK</b><small id="stageClickBpm">100 BPM</small></span>
+        </button>
       </div>
       <div class="stage-row" id="stage"></div>
     </div>
@@ -297,21 +303,64 @@
 
   <!-- AFINADOR -->
   <section class="tab" role="tabpanel" aria-labelledby="tb-tuner" id="tab-tuner" hidden>
-    <div class="tuner">
-      <div class="tuner-controls">
-        <label>Entrada <select id="tunInput"><option value="">Padrão do sistema</option></select></label>
-        <label>Afinação <select id="tunPreset"></select></label>
-        <label>Lá (A4)<span class="suffix"><input id="tunA4" type="number" min="430" max="450" value="440"><span>Hz</span></span></label>
-        <button class="btn primary" id="tunStart">Começar a ouvir</button>
-      </div>
-      <div class="dial">
-        <div class="note idle" id="tunNote">–</div>
-        <div class="meter"><div class="scale"></div><div class="needle" id="tunNeedle"></div></div>
-        <div class="cents" id="tunCents">toque uma corda</div>
-      </div>
-      <div class="strings" id="tunStrings"></div>
-      <p class="hint">Com o pedal no USB, o afinador usa a entrada de áudio dele (“USB-Audio”) automaticamente: é só plugar o instrumento no pedal. Sem o pedal, funciona com microfone em ambiente silencioso.</p>
+    <div class="bar tuner-controls">
+      <label>Entrada <select id="tunInput"><option value="">Padrão do sistema</option></select></label>
+      <label>Afinação <select id="tunPreset"></select></label>
+      <label>Lá (A4)<span class="suffix"><input id="tunA4" type="number" min="430" max="450" value="440"><span>Hz</span></span></label>
     </div>
+    <div class="boxes">
+      <!-- pedal afinador: visor com a nota, régua de LEDs e uma chave que liga e desliga -->
+      <div class="cbox box-tuner" id="tunBox">
+        <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+        <div class="box-brand">AURORA <b>TUNE</b></div>
+        <div class="box-lcd tun-lcd">
+          <div class="tun-arrows" aria-hidden="true"><i class="arr-l" id="tunFlat">&#9664;</i><span class="note idle" id="tunNote">–</span><i class="arr-r" id="tunSharp">&#9654;</i></div>
+          <div class="cents" id="tunCents" aria-live="polite">pise na chave e toque uma corda</div>
+        </div>
+        <div class="tun-leds" id="tunLeds" aria-hidden="true"></div>
+        <div class="tun-scale" aria-hidden="true"><span>-50</span><span>0</span><span>+50</span></div>
+        <div class="strings" id="tunStrings"></div>
+        <div class="box-foot">
+          <i class="fsw-led" id="tunLed"></i>
+          <button class="box-switch" id="tunStart" aria-pressed="false" aria-label="Afinador: ligar"><span class="metal"></span></button>
+          <span class="box-strip" id="tunState">DESLIGADO</span>
+        </div>
+      </div>
+
+      <!-- pedal metrônomo: visor com o andamento, knob de BPM, tap e a chave liga/desliga -->
+      <div class="cbox box-metro" id="metBox">
+        <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+        <div class="box-brand">AURORA <b>CLICK</b></div>
+        <div class="box-lcd met-lcd">
+          <div class="met-bpm"><b id="metBpmLcd">100</b><small>BPM</small><span class="met-meter" id="metMeterLcd">4/4</span></div>
+          <div class="met-beats" id="metBeats" aria-hidden="true"></div>
+        </div>
+        <div class="met-ctrls">
+          <div class="met-knob" id="metKnob" role="slider" tabindex="0" aria-label="Andamento" aria-valuemin="30" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100 BPM" title="Arraste, use a roda do mouse ou as setas">
+            <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="track" cx="40" cy="40" r="32" fill="none" stroke-width="5" stroke-linecap="round"/><circle class="fill" cx="40" cy="40" r="32" fill="none" stroke-width="5" stroke-linecap="round"/><circle class="cap" cx="40" cy="40" r="22"/><line class="ptr" x1="40" y1="40" x2="40" y2="23" stroke-width="3" stroke-linecap="round"/></svg>
+            <span>TEMPO</span>
+          </div>
+          <div class="met-side">
+            <div class="met-step">
+              <button class="icon-btn" id="metMinus" aria-label="Diminuir 1 BPM">&minus;</button>
+              <input id="metBpm" type="number" min="30" max="250" value="100" aria-label="Andamento em BPM">
+              <button class="icon-btn" id="metPlus" aria-label="Aumentar 1 BPM">+</button>
+            </div>
+            <label>Compasso <select id="metMeter"></select></label>
+            <label>Som <select id="metSound"></select></label>
+            <label>Volume <input id="metVol" type="range" min="0" max="100" value="80"></label>
+          </div>
+        </div>
+        <div class="box-foot">
+          <i class="fsw-led" id="metLed"></i>
+          <button class="box-switch" id="metStart" aria-pressed="false" aria-label="Metrônomo: ligar"><span class="metal"></span></button>
+          <span class="box-strip" id="metState">DESLIGADO</span>
+          <button class="tap" id="metTap" title="Toque no ritmo da música para achar o andamento">TAP</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">O afinador ouve a entrada de áudio do pedal (“USB-Audio”) automaticamente: é só plugar o instrumento no pedal; sem ele, usa o microfone.
+      O metrônomo toca pela saída de áudio do computador e continua ligado nas outras abas (no <b>Palco</b> há uma chave <b>CLICK</b> para ele).</p>
   </section>
 
   <!-- BACKUP -->

@@ -134,6 +134,11 @@ export const STARTER = [
 //                  4 Cali JP A · 5 Day Tripper OD · 6 Shittcow Dist · 7 Wo Stone Coral OD · 8 Mr Smith Dist
 // p(type, gain, tone, volume, cabinet, reverb, mix, feedback, time, modulation)
 export const CLASSICS = [
+  // boost
+  { id: "epboost", model: "guitar", kind: "boost", color: "#e7e2d6", name: "Clean Push", ref: "estilo EP Booster",
+    desc: "Boost limpo para o solo ficar na frente, sem mudar o timbre.", params: p(1, 2, 10, 106, 2, 3) },
+  { id: "treble", model: "guitar", kind: "boost", color: "#b8862f", name: "Treble Lift", ref: "estilo Rangemaster",
+    desc: "Treble booster dos anos 60: realça o agudo e empurra o amp para o crunch.", params: p(2, 3, 13, 100, 3, 3) },
   // drive
   { id: "green", model: "guitar", kind: "drive", color: "#2f8f4e", name: "Green Drive", ref: "estilo Tube Screamer",
     desc: "Overdrive com médios na frente, o blues-rock dos anos 80.", params: p(2, 3, 9, 92, 3, 3) },
@@ -229,6 +234,20 @@ export const CLASSICS = [
     desc: "Grave encorpado e brilho discreto, som de estúdio.", params: pb({ comp: 3, bass: 78, mid: 66, treb: 62, boost: 20 }) },
   { id: "broom", model: "bass", kind: "space", color: "#556b8a", name: "Small Room", ref: "estilo reverb de sala curta",
     desc: "Ambiência curta que não embola o grave.", params: pb({ comp: 3, bass: 70, mid: 62, space: 10, time: 20 }) },
+  { id: "blim", model: "bass", kind: "comp", color: "#2f3b4a", name: "Hard Limit", ref: "estilo Boss LMB-3",
+    desc: "Limitador no máximo: nenhuma nota passa do teto, ótimo para slap e palheta.", params: pb({ comp: 8, bass: 66, mid: 64, treb: 70 }) },
+  { id: "bopt", model: "bass", kind: "comp", color: "#d9d4c4", name: "Opto Smooth", ref: "estilo compressor óptico",
+    desc: "Compressão lenta e macia que só segura os picos, para dedo.", params: pb({ comp: 3, bass: 74, mid: 66, treb: 60, boost: 6 }) },
+  { id: "bgeb", model: "bass", kind: "eq", color: "#e9e6de", name: "Graphic Punch", ref: "estilo Boss GEB-7",
+    desc: "EQ com grave e médio-agudo realçados: o baixo aparece na banda.", params: pb({ comp: 2, bass: 76, mid: 74, treb: 72, boost: 10 }) },
+  { id: "bobp", model: "bass", kind: "eq", color: "#1d1f24", name: "Hi-Fi Pre", ref: "estilo Aguilar OBP-3",
+    desc: "Pré ativo: grave fundo e agudo aberto, som de baixo moderno.", params: pb({ comp: 3, bass: 84, mid: 62, treb: 82, boost: 15 }) },
+  { id: "bboost", model: "bass", kind: "boost", color: "#e8c547", name: "Clean Boost", ref: "estilo Xotic Bass RC Booster",
+    desc: "Mais volume e corpo para o solo, sem sujar o som.", params: pb({ comp: 2, bass: 72, mid: 68, treb: 68, boost: 40, vol: 100 }) },
+  { id: "bvint2", model: "bass", kind: "drive", color: "#6b4a2b", name: "Vintage Grind", ref: "estilo Darkglass Microtubes Vintage",
+    desc: "Drive valvulado suave que só aparece quando você ataca forte.", params: pb({ comp: 3, bass: 80, mid: 74, treb: 66, boost: 75 }) },
+  { id: "bplate", model: "bass", kind: "space", color: "#3d6f73", name: "Plate Low", ref: "estilo reverb de placa",
+    desc: "Placa curta e escura para baladas, sem embolar o grave.", params: pb({ comp: 3, bass: 68, mid: 62, treb: 58, space: 16, time: 70 }) },
   // violão (CUBE Baby AC): ANTI FB, COMP e EQ; ambiência no SPACE
   { id: "venue", model: "acoustic", kind: "eq", color: "#2a2a2a", name: "Stage DI", ref: "estilo LR Baggs Venue DI",
     desc: "Pré de palco: médio claro e corte de microfonia.", params: pa({ antifb: 4, comp: 3, bass: 56, mid: 66, treb: 70 }) },
@@ -240,4 +259,20 @@ export const CLASSICS = [
     desc: "Anti-feedback no máximo para palco barulhento.", params: pa({ antifb: 8, comp: 3, bass: 50, mid: 64, treb: 64 }) },
   { id: "ahall", model: "acoustic", kind: "space", color: "#7a2f4a", name: "Wood Hall", ref: "estilo TC Hall of Fame",
     desc: "Sala grande para dedilhado e voz e violão.", params: pa({ comp: 3, bass: 62, mid: 62, treb: 68, space: 20, time: 60 }) },
+  { id: "aparadi", model: "acoustic", kind: "eq", color: "#3b3f46", name: "Para Pre", ref: "estilo LR Baggs Para DI",
+    desc: "Corta o médio anasalado do captador e deixa o violão mais aberto.", params: pa({ antifb: 3, comp: 2, bass: 62, mid: 52, treb: 70 }) },
+  { id: "anylon", model: "acoustic", kind: "eq", color: "#b98a52", name: "Nylon Warm", ref: "estilo pré de violão de nylon",
+    desc: "Grave redondo e agudo macio para bossa e MPB no nylon.", params: pa({ comp: 2, bass: 68, mid: 60, treb: 54 }) },
+  { id: "abright", model: "acoustic", kind: "eq", color: "#d8dde3", name: "Bright Strum", ref: "estilo Fishman ToneDEQ",
+    desc: "Agudo cristalino para batida de aço que precisa cortar a banda.", params: pa({ antifb: 3, comp: 4, bass: 56, mid: 62, treb: 80 }) },
+  { id: "a12", model: "acoustic", kind: "eq", color: "#7fa7c9", name: "Twelve Sparkle", ref: "estilo violão de 12 cordas",
+    desc: "Brilho e pouco grave, o som cheio e cintilante de 12 cordas.", params: pa({ antifb: 3, comp: 3, bass: 52, mid: 60, treb: 84 }) },
+  { id: "afinger", model: "acoustic", kind: "comp", color: "#2f6e5a", name: "Finger Comp", ref: "estilo Keeley Compressor Plus",
+    desc: "Compressão leve para fingerstyle: as notas fracas aparecem.", params: pa({ comp: 4, bass: 62, mid: 64, treb: 68 }) },
+  { id: "astage", model: "acoustic", kind: "comp", color: "#8c2f2f", name: "Live Squeeze", ref: "estilo compressor de palco",
+    desc: "Compressão firme e anti-microfonia alto, para tocar com banda.", params: pa({ antifb: 6, comp: 6, bass: 54, mid: 66, treb: 70 }) },
+  { id: "aroom", model: "acoustic", kind: "space", color: "#9a7b56", name: "Folk Room", ref: "estilo reverb de sala pequena",
+    desc: "Sala curta de madeira, deixa o violão gravado natural.", params: pa({ comp: 2, bass: 62, mid: 62, treb: 66, space: 8, time: 25 }) },
+  { id: "aplate", model: "acoustic", kind: "space", color: "#4a4f8a", name: "Church Plate", ref: "estilo reverb de placa",
+    desc: "Placa longa para worship e voz e violão.", params: pa({ comp: 3, bass: 60, mid: 62, treb: 70, space: 18, time: 80 }) },
 ];
