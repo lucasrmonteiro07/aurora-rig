@@ -5,6 +5,7 @@ import { STARTER, CLASSICS } from "./presets.js";
 import * as IR from "./ir.js";
 import { CABS, makeIr, cabSvg } from "./cablib.js";
 import { Metronome, Tap, METERS, SOUNDS, BPM_MIN, BPM_MAX } from "./metronome.js";
+import { TakeRecorder, MAX_SECONDS } from "./recorder.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -776,6 +777,11 @@ const KIND_USE = {
   fuzz: ["Fuzz", "som gordo, saturado e vintage"],
 };
 let shelfKind = store.get("shelfKind", "all");
+// Favoritos (estrela) dos pedais e da Biblioteca, guardados no app; busca sem ligar para acento ou maiúscula.
+const favs = { shelf: new Set(store.get("favShelf", [])), lib: new Set(store.get("favLib", [])) };
+const favSave = () => { store.set("favShelf", [...favs.shelf]); store.set("favLib", [...favs.lib]); };
+const fold = (t) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 // Tinta clara ou escura conforme a cor do gabinete (contraste do nome).
 function inkFor(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -788,19 +794,24 @@ const SHELF_DOTS = { guitar: ["gain", "tone", "volume"], bass: ["modulation", "t
 const SHELF_TITLE = { guitar: "Pedais clássicos", bass: "Pedais clássicos do baixo", acoustic: "Pedais clássicos do violão" };
 function renderShelf() {
   // só redesenha quando muda o modelo ou o filtro; aplicar um pedal só acende o LED (markShelf)
-  const key = state.model + "|" + shelfKind;
+  // filtros: sempre atualizados (a contagem de favoritos muda sem redesenhar os pedais)
+  const q = fold($("#shelfSearch").value.trim());
+  const list = CLASSICS.filter((c) => c.model === state.model);
+  const nFav = list.filter((c) => favs.shelf.has(c.id)).length;
+  const kinds = ["all", ...(nFav ? ["fav"] : []), ...Object.keys(KINDS).filter((k) => list.some((c) => c.kind === k))];
+  if (!kinds.includes(shelfKind)) shelfKind = "all";
+  const kindsHtml = kinds.map((k) => {
+    const n = k === "all" ? list.length : k === "fav" ? nFav : list.filter((c) => c.kind === k).length;
+    return `<button role="radio" data-kind="${k}" aria-checked="${k === shelfKind}">${k === "fav" ? "★ Favoritos" : KINDS[k]}<small>${n}</small></button>`;
+  }).join("");
+  if ($("#shelfKinds").innerHTML !== kindsHtml) { $("#shelfKinds").innerHTML = kindsHtml; rovingTabindex(); }
+  const key = [state.model, shelfKind, q, shelfKind === "fav" ? [...favs.shelf].join() : ""].join("|");
   if (key === shelfKey) return markShelf();
   shelfKey = key;
-  const list = CLASSICS.filter((c) => c.model === state.model);
   $("#shelfTitle").textContent = SHELF_TITLE[state.model];
-  const kinds = ["all", ...Object.keys(KINDS).filter((k) => list.some((c) => c.kind === k))];
-  if (!kinds.includes(shelfKind)) shelfKind = "all";
-  $("#shelfKinds").innerHTML = kinds.map((k) => {
-    const n = k === "all" ? list.length : list.filter((c) => c.kind === k).length;
-    return `<button role="radio" data-kind="${k}" aria-checked="${k === shelfKind}">${KINDS[k]}<small>${n}</small></button>`;
-  }).join("");
+  $("#shelfSearch").hidden = !list.length;
   $("#shelfKinds").hidden = !list.length;
-  const uses = Object.keys(KIND_USE).filter((k) => (shelfKind === "all" || shelfKind === k) && list.some((c) => c.kind === k));
+  const uses = q ? [] : Object.keys(KIND_USE).filter((k) => (shelfKind === "all" || shelfKind === k) && list.some((c) => c.kind === k));
   $("#shelfUse").innerHTML = uses.length ? `<b>Quando usar:</b> ${uses.map((k) => `<span><i class="kdot k-${k}"></i><b>${KIND_USE[k][0]}</b> → ${KIND_USE[k][1]}</span>`).join("")}` : "";
   $("#shelfUse").hidden = !uses.length;
   if (!list.length) {
@@ -808,12 +819,20 @@ function renderShelf() {
     return;
   }
   const order = Object.keys(KINDS); // em "Todos", agrupados por tipo: drive com drive, fuzz com fuzz…
-  const shown = list.filter((c) => shelfKind === "all" || c.kind === shelfKind)
+  const shown = list.filter((c) => shelfKind === "all" || (shelfKind === "fav" ? favs.shelf.has(c.id) : c.kind === shelfKind))
+    .filter((c) => !q || fold([c.name, c.ref, c.desc, KINDS[c.kind]].join(" ")).includes(q))
     .map((c, i) => [c, i]).sort((a, b) => order.indexOf(a[0].kind) - order.indexOf(b[0].kind) || a[1] - b[1]).map(([c]) => c);
+  if (!shown.length) {
+    $("#shelf").innerHTML = `<div class="empty"><b>Nenhum pedal encontrado${q ? ` para “${esc($("#shelfSearch").value.trim())}”` : ""}.</b>
+      <span>Tente outra palavra (nome, estilo como “Klon” ou tipo como “fuzz”) ou mostre todos.</span>
+      <button class="btn small" data-shelf-clear>Limpar busca e filtro</button></div>`;
+    return;
+  }
   $("#shelf").innerHTML = shown.map((c, i) => {
     const [ink, ink2] = inkFor(c.color);
     const a = (v, max) => Math.round(-135 + (v / max) * 270); // ponteiros decorativos com os valores reais
-    return `<button class="mini" data-classic="${c.id}" aria-pressed="false" draggable="true" style="--c:${c.color};--ink:${ink};--ink-2:${ink2};--i:${i}"
+    const fav = favs.shelf.has(c.id);
+    return `<div class="mini-cell"><button class="mini" data-classic="${c.id}" aria-pressed="false" draggable="true" style="--c:${c.color};--ink:${ink};--ink-2:${ink2};--i:${i}"
         aria-label="${esc(c.name)}, ${esc(c.ref)}. ${esc(c.desc)}">
       <span class="box">
         <span class="dots" aria-hidden="true">${SHELF_DOTS[state.model].map((n) => `<i style="--a:${a(c.params[n], P.PARAM_MAX[n])}deg"></i>`).join("")}</span>
@@ -824,7 +843,7 @@ function renderShelf() {
       </span>
       <span class="desc" aria-hidden="true">${esc(c.desc)}</span>
       <span class="on" hidden></span>
-    </button>`;
+    </button><button class="fav" data-fav-shelf="${c.id}" aria-pressed="${fav}" aria-label="${fav ? "Tirar dos favoritos" : "Marcar como favorito"}: ${esc(c.name)}" title="${fav ? "Tirar dos favoritos" : "Favorito"}">${STAR}</button></div>`;
   }).join("");
   markShelf();
 }
@@ -864,7 +883,25 @@ $("#shelfKinds").addEventListener("click", (e) => {
   rovingTabindex();
   $(`#shelfKinds [data-kind="${shelfKind}"]`)?.focus();
 });
+$("#shelfSearch").addEventListener("input", renderShelf);
+function toggleFav(set, id, btn) {
+  set.has(id) ? set.delete(id) : set.add(id);
+  favSave();
+  const on = set.has(id);
+  btn.setAttribute("aria-pressed", on);
+  btn.title = on ? "Tirar dos favoritos" : "Favorito";
+  btn.setAttribute("aria-label", btn.getAttribute("aria-label").replace(/^[^:]+/, on ? "Tirar dos favoritos" : "Marcar como favorito"));
+  return on;
+}
 $("#shelf").addEventListener("click", (e) => {
+  if (e.target.closest("[data-shelf-clear]")) { $("#shelfSearch").value = ""; shelfKind = "all"; store.set("shelfKind", shelfKind); renderShelf(); $("#shelfSearch").focus(); return; }
+  const f = e.target.closest("[data-fav-shelf]");
+  if (f) {
+    toggleFav(favs.shelf, f.dataset.favShelf, f);
+    renderShelf(); // só o filtro "Favoritos" redesenha os pedais; nos outros a estrela muda e o pedal fica no lugar
+    ($(`[data-fav-shelf="${f.dataset.favShelf}"]`) || $(`#shelfKinds [aria-checked="true"]`))?.focus();
+    return;
+  }
   const b = e.target.closest(".mini");
   if (!b) return;
   const c = CLASSICS.find((x) => x.id === b.dataset.classic);
@@ -1002,10 +1039,12 @@ function libCard(x, i) {
     return `<li><span>${esc(silk[n])}</span><i style="--v:${r.toFixed(3)}"></i></li>`;
   }).join("");
   const here = P.SLOTS.filter((sl) => sameParams(state.edit[sl], p));
+  const fav = favs.lib.has(libKey(x));
   return `<article class="card${x.user !== undefined ? " mine" : ""}" style="--i:${Math.min(i, 12)}">
       <header>
         <div><h3>${esc(x.name)}</h3><p class="meta">${esc(head)}${extras.length ? " · " + esc(extras.join(" · ")) : ""}</p></div>
         ${here.length ? `<span class="here">no ${here.join(", ")}</span>` : ""}
+        <button class="fav" data-fav-lib="${i}" aria-pressed="${fav}" aria-label="${fav ? "Tirar dos favoritos" : "Marcar como favorito"}: ${esc(x.name)}" title="${fav ? "Tirar dos favoritos" : "Favorito"}">${STAR}</button>
       </header>
       <ul class="specs" aria-label="Principais knobs">${specs}</ul>
       ${x.tags?.length ? `<div class="tags">${x.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
@@ -1018,8 +1057,10 @@ function libCard(x, i) {
       </footer>
     </article>`;
 }
+// chave do favorito: o modelo e o nome (o índice dos seus timbres muda quando um é excluído)
+const libKey = (x) => `${x.model}|${x.user !== undefined ? "meu" : "pronto"}|${x.name}`;
 function renderLibrary() {
-  const q = $("#libSearch").value.trim().toLowerCase();
+  const q = fold($("#libSearch").value.trim());
   const M = P.MODELS[state.model];
   const all = [
     ...userLib().map((x, i) => ({ ...x, user: i })),
@@ -1029,13 +1070,15 @@ function renderLibrary() {
   const genreOf = (x) => (x.user !== undefined ? "Meus" : GENRES.includes(x.genre) ? x.genre : "Outros");
   const count = {};
   all.forEach((x) => (count[genreOf(x)] = (count[genreOf(x)] || 0) + 1));
-  const genres = ["Meus", ...GENRES, "Outros"].filter((g) => count[g]);
+  const nFav = all.filter((x) => favs.lib.has(libKey(x))).length;
+  const genres = [...(nFav ? ["★ Favoritos"] : []), "Meus", ...GENRES, "Outros"].filter((g) => count[g] || (g === "★ Favoritos" && nFav));
   if (libTag && !genres.includes(libTag)) libTag = "";
+  count["★ Favoritos"] = nFav;
   $("#libTags").innerHTML = genres.length > 1 ? [["", "Todos", all.length], ...genres.map((g) => [g, g, count[g]])]
     .map(([v, l, n]) => `<button data-tag="${esc(v)}" aria-pressed="${v === libTag}">${esc(l)}<small>${n}</small></button>`).join("") : "";
   const items = all
-    .filter((x) => !libTag || genreOf(x) === libTag)
-    .filter((x) => !q || [x.name, x.genre, ...(x.tags || []), M.amps[x.params.type]?.[0]].join(" ").toLowerCase().includes(q));
+    .filter((x) => !libTag || (libTag === "★ Favoritos" ? favs.lib.has(libKey(x)) : genreOf(x) === libTag))
+    .filter((x) => !q || fold([x.name, x.genre, ...(x.tags || []), M.amps[x.params.type]?.[0]].join(" ")).includes(q));
   const mine = items.filter((x) => x.user !== undefined), ready = items.filter((x) => x.user === undefined);
   let i = 0;
   const group = (title, list, note) => list.length ? `<section class="lib-group">
@@ -1064,6 +1107,18 @@ $("#lib").addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.clear !== undefined) { $("#libSearch").value = ""; libTag = ""; renderLibrary(); $("#libSearch").focus(); return; }
+  if (b.dataset.favLib !== undefined) {
+    const x = $("#lib")._items[+b.dataset.favLib];
+    toggleFav(favs.lib, libKey(x), b);
+    // redesenha só quando o filtro de favoritos aparece, some ou está em uso; o foco volta para a mesma estrela
+    const chip = !!$('#libTags [data-tag="★ Favoritos"]');
+    if (libTag === "★ Favoritos" || chip !== favs.lib.size > 0 || !chip) {
+      renderLibrary();
+      const k = $("#lib")._items.findIndex((y) => libKey(y) === libKey(x));
+      ($(`#lib [data-fav-lib="${k}"]`) || $("#libSearch")).focus();
+    } else $('#libTags [data-tag="★ Favoritos"] small').textContent = [...userLib().map((y, n) => ({ ...y, user: n })), ...STARTER].filter((y) => y.model === state.model && favs.lib.has(libKey(y))).length;
+    return;
+  }
   if (b.dataset.load !== undefined) {
     const x = $("#lib")._items[+b.dataset.load];
     const before = snapshot();
@@ -1389,6 +1444,17 @@ function onPitch(hz) {
   $("#tunSharp").classList.toggle("on", !inTune && cents > 0);
   $$("#tunStrings span").forEach((s) => s.classList.toggle("hit", s.dataset.n === name && inTune));
 }
+// Lista as entradas de áudio (os nomes só aparecem depois da permissão) e escolhe a do pedal:
+// o CUBE Baby aparece como "Linha (USB-Audio)", então o músico não precisa procurar. Devolve o deviceId escolhido.
+async function fillInputs() {
+  const devs = await tuner.devices();
+  let cur = $("#tunInput").value;
+  $("#tunInput").innerHTML = `<option value="">Padrão do sistema</option>` + devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Entrada")}</option>`).join("");
+  const pedal = devs.find((d) => /usb-?audio|cube/i.test(d.label));
+  if (!cur && pedal) cur = pedal.deviceId;
+  $("#tunInput").value = devs.some((d) => d.deviceId === cur) ? cur : "";
+  return $("#tunInput").value;
+}
 $("#tunPreset").addEventListener("change", renderTunerStrings);
 $("#tunStart").addEventListener("click", async () => {
   if (tuner.running) { tuner.stop(); setTunerOn(false); return; }
@@ -1396,20 +1462,16 @@ $("#tunStart").addEventListener("click", async () => {
     setTunerOn(true);
     await tuner.start($("#tunInput").value);
     if (!tuner.stream) return; // parado (ou trocou de aba) enquanto o sistema pedia o microfone
-    const devs = await tuner.devices();
-    let cur = $("#tunInput").value;
-    $("#tunInput").innerHTML = `<option value="">Padrão do sistema</option>` + devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Entrada")}</option>`).join("");
-    // O CUBE Baby aparece como "Linha (USB-Audio)": usa ele sem o músico precisar procurar.
-    const pedal = devs.find((d) => /usb-?audio|cube/i.test(d.label));
-    if (!cur && pedal) { cur = pedal.deviceId; await tuner.start(cur); }
-    $("#tunInput").value = cur;
+    const had = $("#tunInput").value;
+    const cur = await fillInputs();
+    if (!had && cur) await tuner.start(cur);
   } catch (e) { tuner.stop(); setTunerOn(false); toast(`Sem acesso ao áudio: ${e.message}`, true); }
 });
 $("#tunInput").addEventListener("change", () => { if (tuner.stream) tuner.start($("#tunInput").value); });
 
 // ------------------------------------------------------------------ metrônomo
 // Toca pela saída de áudio do computador e continua ligado em qualquer aba. Liga pela chave do pedal na aba
-// Afinador e metrônomo ou pela chave CLICK do Palco. O andamento e o compasso ficam guardados.
+// Ensaio ou pela chave CLICK do Palco. O andamento e o compasso ficam guardados.
 const metro = new Metronome(onBeat);
 const tap = new Tap();
 {
@@ -1506,6 +1568,196 @@ $("#metVol").addEventListener("input", (e) => { metro.setVolume(e.target.value /
   });
 }
 renderMetro();
+
+// ------------------------------------------------------------------ gravador A/B
+// Grava o som que sai do pedal (a mesma entrada do afinador) em dois takes. Cada take guarda o timbre
+// usado, para voltar a ele depois. Na comparação, A e B tocam juntos e a troca é instantânea.
+const recorder = new TakeRecorder();
+let recSlot = "A", recTimer = 0;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function takeLabel(t) {
+  const M = P.MODELS[t.model];
+  const amp = M?.amps[t.params.type]?.[0] ?? `Amp ${t.params.type + 1}`;
+  return `${amp} · Gain ${t.params.gain}/${P.PARAM_MAX.gain} · ${t.params.cabinet ? `Gab. ${t.params.cabinet}` : "sem gab."}`;
+}
+function renderRec() {
+  const rec = recorder.recording, playing = !!recorder.playing;
+  $("#recBox").classList.toggle("on", rec);
+  $("#recStart").setAttribute("aria-pressed", rec);
+  $("#recStart").setAttribute("aria-label", rec ? `Gravador: parar e guardar o take ${recSlot}` : `Gravador: gravar no take ${recSlot}`);
+  $("#recState").textContent = rec ? `GRAVANDO ${recSlot}` : playing ? `OUVINDO ${recorder.hear}` : "PRONTO";
+  $$("[data-rec-slot]").forEach((b) => { b.setAttribute("aria-checked", b.dataset.recSlot === recSlot); b.tabIndex = b.dataset.recSlot === recSlot ? 0 : -1; b.disabled = rec; });
+  $("#recTakes").innerHTML = ["A", "B"].map((k) => {
+    const t = recorder.takes[k];
+    return `<div class="${t ? "" : "empty"}${t && playing && recorder.hear === k ? " hear" : ""}"><b>Take ${k}${t ? ` · ${mmss(t.buffer.duration)}` : ""}</b>
+      <span>${t ? `Preset ${t.slot} · ${esc(takeLabel(t))}` : "vazio"}</span></div>`;
+  }).join("");
+  const any = recorder.takes.A || recorder.takes.B, both = recorder.takes.A && recorder.takes.B;
+  // divulgação progressiva: ouvir, trocar e baixar só aparecem depois do primeiro take (Hick)
+  $("#recPlayRow").hidden = $("#recTakeRow").hidden = !any;
+  $("#recPlay").disabled = rec || !any;
+  $("#recPlay").textContent = playing ? "Parar" : "Ouvir";
+  $("#recAB").disabled = rec || !both;
+  $("#recAB").textContent = playing ? `Trocar para ${recorder.hear === "A" ? "B" : "A"}` : "Trocar A/B";
+  const cur = recorder.takes[playing ? recorder.hear : recSlot] || recorder.takes[recorder.hear];
+  $("#recLoad").disabled = rec || !cur;
+  $("#recWav").disabled = rec || !cur;
+  if (!rec) $("#recLevel").style.transform = "scaleX(0)";
+}
+function recTick() {
+  if (recorder.recording) $("#recTime").textContent = mmss(recorder.elapsed);
+  else if (recorder.playing) $("#recTime").textContent = mmss(recorder.position);
+  else { clearInterval(recTimer); recTimer = 0; return; }
+}
+const recRun = () => { if (!recTimer) recTimer = setInterval(recTick, 200); recTick(); };
+async function recStop(save = true) {
+  if (!recorder.recording) return;
+  const slot = recSlot;
+  $("#recMsg").textContent = "guardando…";
+  try {
+    const t = save ? await recorder.stop({ slot: state.slot, model: state.model, params: { ...state.edit[state.slot] } }) : (recorder.abort(), null);
+    if (!save) $("#recMsg").textContent = "gravação cancelada";
+    else if (!t) $("#recMsg").textContent = "não chegou som: confira a entrada e o volume do pedal";
+    else {
+      $("#recMsg").textContent = slot === "A" && !recorder.takes.B ? "agora troque o timbre e grave o B" : "toque em Ouvir e troque A/B";
+      if (slot === "A" && !recorder.takes.B) recSlot = "B";
+      recorder.hear = slot;
+    }
+  } catch (e) { recorder.abort(); $("#recMsg").textContent = "não deu para guardar"; toast(`O take não foi guardado: ${e.message}.`, true); }
+  renderRec(); recTick();
+}
+$("#recStart").addEventListener("click", async () => {
+  if (recorder.recording) return recStop(true);
+  try {
+    recorder.stopPlay();
+    let id = $("#tunInput").value;
+    if (!id) { // primeira vez: pede a permissão e procura a entrada do pedal
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+      id = await fillInputs();
+    }
+    await recorder.start(id, recSlot, (pk) => { $("#recLevel").style.transform = `scaleX(${Math.min(1, pk)})`; }, () => { recStop(true); toast(`O take chegou ao limite de ${MAX_SECONDS} s e foi guardado.`); });
+    $("#recMsg").textContent = `gravando o take ${recSlot}: toque e pise de novo para parar`;
+    renderRec(); recRun();
+  } catch (e) { recorder.abort(); renderRec(); toast(`Sem acesso ao áudio: ${e.message}`, true); }
+});
+$$("[data-rec-slot]").forEach((b) => b.addEventListener("click", () => { if (recorder.recording) return; recSlot = b.dataset.recSlot; renderRec(); }));
+$("#recPlay").addEventListener("click", async () => {
+  if (recorder.playing) { recorder.stopPlay(); $("#recTime").textContent = "0:00"; }
+  else { await recorder.play(); recRun(); }
+  renderRec();
+});
+$("#recAB").addEventListener("click", () => {
+  const to = recorder.hear === "A" ? "B" : "A";
+  recorder.listen(to);
+  if (!recorder.playing) recorder.play().then(recRun);
+  renderRec();
+});
+$("#recLoad").addEventListener("click", () => {
+  const k = recorder.playing ? recorder.hear : recorder.takes[recSlot] ? recSlot : recorder.hear;
+  const t = recorder.takes[k];
+  if (!t) return;
+  if (t.model !== state.model) return toast(`O take ${k} foi gravado na versão ${P.MODELS[t.model].label}. Troque a versão no topo para usar o timbre dele.`, true);
+  applyParams(state.slot, t.params);
+  toast(`O Preset ${state.slot} recebeu o timbre do take ${k}. Use Desfazer para voltar.`, { kind: "ok" });
+});
+$("#recWav").addEventListener("click", () => {
+  const k = recorder.playing ? recorder.hear : recorder.takes[recSlot] ? recSlot : recorder.hear;
+  const bytes = recorder.wav(k);
+  if (!bytes) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+  a.download = `aurora-rig-take-${k}.wav`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+renderRec();
+
+// ------------------------------------------------------------------ treino com música
+// Toca um arquivo de áudio do computador (nada é enviado) mais lento sem mudar o tom
+// (preservesPitch do navegador) e repete um trecho A–B. Continua tocando nas outras abas, como o metrônomo.
+const jam = { el: new Audio(), a: null, b: null, url: "", raf: 0 };
+jam.el.preservesPitch = true;
+jam.el.volume = 0.8;
+function renderJam() {
+  const el = jam.el, ok = !!jam.url, dur = Number.isFinite(el.duration) ? el.duration : 0;
+  const playing = ok && !el.paused;
+  $("#jamBox").classList.toggle("on", playing);
+  $("#jamStart").disabled = !ok;
+  $("#jamStart").setAttribute("aria-pressed", playing);
+  $("#jamStart").setAttribute("aria-label", playing ? "Música: pausar" : "Música: tocar");
+  $("#jamState").textContent = !ok ? "SEM MÚSICA" : playing ? "TOCANDO" : "PAUSADO";
+  ["#jamA", "#jamB", "#jamBack", "#jamSeek"].forEach((s) => ($(s).disabled = !ok));
+  $$(".jam-more").forEach((r) => (r.hidden = !ok));
+  $("#jamOpen").classList.toggle("primary-soft", !ok); // sem música, abrir é a ação principal; depois vira secundária
+  $("#jamOpen").firstChild.textContent = ok ? "Trocar música…" : "Abrir música…";
+  $("#jamClear").disabled = jam.a === null && jam.b === null;
+  $("#jamPos").textContent = mmss(el.currentTime || 0);
+  $("#jamDur").textContent = mmss(dur);
+  if (dur && document.activeElement !== $("#jamSeek")) $("#jamSeek").value = Math.round((el.currentTime / dur) * 1000);
+  const band = $("#jamLoopBand");
+  band.hidden = !(dur && jam.a !== null);
+  if (!band.hidden) {
+    const b = jam.b ?? dur;
+    band.style.left = `${(jam.a / dur) * 100}%`;
+    band.style.width = `${Math.max(0.5, ((b - jam.a) / dur) * 100)}%`;
+  }
+  const t1 = (x) => `${mmss(x)},${Math.floor((x % 1) * 10)}`; // décimos: trechos curtos não aparecem como 0:01–0:01
+  $("#jamLoopTxt").textContent = jam.a === null ? "" : jam.b === null ? `A ${t1(jam.a)} · marque o B` : `repetindo ${t1(jam.a)}–${t1(jam.b)}`;
+}
+function jamLoop() {
+  const el = jam.el;
+  if (jam.a !== null && jam.b !== null && el.currentTime >= jam.b) el.currentTime = jam.a;
+  renderJam();
+  jam.raf = el.paused ? 0 : requestAnimationFrame(jamLoop);
+}
+jam.el.addEventListener("play", () => { cancelAnimationFrame(jam.raf); jam.raf = requestAnimationFrame(jamLoop); });
+jam.el.addEventListener("pause", renderJam);
+jam.el.addEventListener("loadedmetadata", renderJam);
+jam.el.addEventListener("ended", () => { if (jam.a !== null && jam.b === null) { jam.el.currentTime = jam.a; jam.el.play(); } else renderJam(); });
+$("#jamFile").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  jam.el.pause();
+  if (jam.url) URL.revokeObjectURL(jam.url);
+  jam.url = URL.createObjectURL(f);
+  jam.el.src = jam.url;
+  jam.a = jam.b = null;
+  $("#jamName").textContent = f.name.replace(/\.[^.]+$/, "");
+  $("#jamName").title = f.name;
+  jam.el.addEventListener("error", () => { toast(`O navegador não consegue tocar “${f.name}”. Use MP3, WAV, M4A ou OGG.`, true); jam.url = ""; renderJam(); }, { once: true });
+  renderJam();
+});
+$("#jamStart").addEventListener("click", async () => {
+  if (!jam.url) return;
+  if (jam.el.paused) { try { await jam.el.play(); } catch (e) { toast(`Não tocou: ${e.message}`, true); } }
+  else jam.el.pause();
+  renderJam();
+});
+$("#jamSpeed").addEventListener("input", (e) => {
+  const v = +e.target.value;
+  jam.el.playbackRate = v / 100;
+  $("#jamSpeedOut").textContent = `${v}%`; $("#jamSpeedLcd").textContent = `${v}%`;
+});
+$("#jamVol").addEventListener("input", (e) => { jam.el.volume = e.target.value / 100; });
+$("#jamSeek").addEventListener("input", (e) => { const d = jam.el.duration; if (d) { jam.el.currentTime = (e.target.value / 1000) * d; renderJam(); } });
+$("#jamBack").addEventListener("click", () => { jam.el.currentTime = Math.max(jam.a ?? 0, jam.el.currentTime - 5); renderJam(); });
+$("#jamA").addEventListener("click", () => {
+  jam.a = jam.el.currentTime;
+  if (jam.b !== null && jam.b <= jam.a + 0.3) jam.b = null;
+  renderJam();
+});
+$("#jamB").addEventListener("click", () => {
+  const t = jam.el.currentTime;
+  if (jam.a === null) jam.a = 0;
+  if (t <= jam.a + 0.3) return toast("O B precisa vir depois do A. Deixe tocar um pouco e marque de novo.");
+  jam.b = t;
+  jam.el.currentTime = jam.a;
+  renderJam();
+});
+$("#jamClear").addEventListener("click", () => { jam.a = jam.b = null; renderJam(); });
+renderJam();
 
 // ------------------------------------------------------------------ gabinetes (IR própria)
 // Guarda por gabinete: original (a 1ª leitura, nunca sobrescrita), atual (última leitura ou gravação) e nome.
@@ -1908,12 +2160,12 @@ $("#cablib").addEventListener("click", async (e) => {
   // gravar: escolher o gabinete de destino
   const all = irStore();
   const cur = state.edit[state.slot].cabinet;
+  const o = { dist: distOf(irSector(cur || 8)), pos: 50, room: 0 };
   const choice = ask(`Gravar ${c.name}`, `
     <p>Em qual gabinete? A IR que está lá sai do pedal; ${"o original fica guardado no app para restaurar"}.</p>
     <div class="cabpick" role="radiogroup" aria-label="Gabinete de destino">
       ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<label><input type="radio" name="cabdest" value="${n}" ${n === (cur || 8) ? "checked" : ""}><span><b>${n}</b><small>${esc(all[n]?.name && all[n].original !== all[n].current ? all[n].name : all[n] ? "de fábrica" : "não lido")}</small></span></label>`).join("")}
-    </div>${distHtml(distOf(irSector(cur || 8)))}`, null, [{ value: "cancel", label: "Cancelar" }, { value: "ok", label: "Gravar", primary: true }]);
-  const o = { dist: distOf(irSector(cur || 8)) };
+    </div>${distHtml(o)}`, null, [{ value: "cancel", label: "Cancelar" }, { value: "ok", label: "Gravar", primary: true }]);
   bindDist(o);
   $$("#dlg input[name=cabdest]").forEach((r) => r.addEventListener("change", () => { // a distância segue a do gabinete escolhido
     o.dist = distOf(irSector(+r.value)); $("#irDist").value = o.dist; $("#irDistOut").textContent = `${o.dist}%`;
@@ -1922,7 +2174,7 @@ $("#cablib").addEventListener("click", async (e) => {
   const dest = +($("#dlg input[name=cabdest]:checked")?.value || 0);
   if (!dest) return;
   try {
-    if (!(await irWrite(dest, (old) => IR.buildSector(ir, headerFor(old, o.dist)), c.name, "Gravando"))) return;
+    if (!(await irWrite(dest, (old) => IR.buildSector(micOf(o, ir), headerFor(old, o.dist)), c.name, "Gravando"))) return;
     const s2 = irStore(); s2[dest].lib = c.id; irSave(s2);
     renderCabsTab();
     toast(`${c.name} gravado no Gabinete ${dest} e conferido.`, { kind: "ok", action: state.edit[state.slot].cabinet === dest ? undefined : { label: "Usar agora", run: () => { setParam("cabinet", dest); renderCabsTab(); } } });
@@ -1969,12 +2221,22 @@ const headerFor = (old, dist) => {
   const p = old ? IR.parseSector(old) : null;
   return { presence: p && !p.blank ? p.presence : [1, 0, 0, 0], volume: clampDist(dist) / 100, tail: IR.tailOf(old) };
 };
-const distHtml = (dist) => `
+const distHtml = (o) => `
+  <div class="irmic">
   <label class="irdist">Distância do mic <span class="hint">mais longe = mais baixo (os de fábrica ficam entre 52% e 80%). Use “Ouvir” antes de gravar.</span>
-    <span class="irdist-row"><input type="range" id="irDist" min="${DIST_MIN}" max="${DIST_MAX}" step="1" value="${dist}" aria-describedby="irDistOut"><output id="irDistOut">${dist}%</output></span></label>`;
-function bindDist(o) {
-  const r = $("#irDist");
+    <span class="irdist-row"><input type="range" id="irDist" min="${DIST_MIN}" max="${DIST_MAX}" step="1" value="${o.dist}" aria-describedby="irDistOut"><output id="irDistOut">${o.dist}%</output></span></label>
+  <label class="irdist">Posição no cone <span class="hint">centro = mais brilho e ataque; borda = mais escuro e macio; no meio fica como veio</span>
+    <span class="irdist-row"><span class="irend">centro</span><input type="range" id="irPos" min="0" max="100" step="5" value="${o.pos}" aria-describedby="irPosOut"><span class="irend">borda</span><output id="irPosOut">${posText(o.pos)}</output></span></label>
+  <label class="irdist">Ambiente <span class="hint">reflexões curtas da sala perto do gabinete: o som fica menos “colado” no alto-falante</span>
+    <span class="irdist-row"><input type="range" id="irRoom" min="0" max="100" step="5" value="${o.room}" aria-describedby="irRoomOut"><output id="irRoomOut">${o.room ? `${o.room}%` : "seco"}</output></span></label>
+  </div>`;
+const posText = (p) => (p === 50 ? "como veio" : p < 50 ? `centro ${50 - p}` : `borda ${p - 50}`);
+const micOf = (o, samples) => (o.pos === 50 && !o.room ? samples : IR.micShape(samples, o));
+function bindDist(o, onChange) {
+  const r = $("#irDist"), pos = $("#irPos"), room = $("#irRoom");
   r?.addEventListener("input", () => { o.dist = +r.value; $("#irDistOut").textContent = `${o.dist}%`; });
+  pos?.addEventListener("input", () => { o.pos = +pos.value; $("#irPosOut").textContent = posText(o.pos); onChange?.(); });
+  room?.addEventListener("input", () => { o.room = +room.value; $("#irRoomOut").textContent = o.room ? `${o.room}%` : "seco"; onChange?.(); });
 }
 
 $("#irFile").addEventListener("change", async (e) => {
@@ -1984,7 +2246,7 @@ $("#irFile").addEventListener("change", async (e) => {
   if (file.size > 50 * 1024 * 1024) return toast(`“${file.name}” é grande demais para uma IR (mais de 50 MB).`, true);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const old = irSector(cab);
-  const o = { channel: "mix", trimSilence: true, minPhase: false, dist: distOf(old) };
+  const o = { channel: "mix", trimSilence: true, minPhase: false, dist: distOf(old), pos: 50, room: 0 };
   const build = () => IR.prepareIr(IR.decodeWav(bytes, { channel: o.channel }), { trimSilence: o.trimSilence, minPhase: o.minPhase });
   let prep;
   try {
@@ -2000,7 +2262,7 @@ $("#irFile").addEventListener("change", async (e) => {
   ];
   const refresh = () => {
     try { prep = build(); } catch (err) { $("#irNotes").innerHTML = `<li class="err">${esc(err.message)}</li>`; return; }
-    $("#irPlot").innerHTML = irCurve(prep.samples);
+    $("#irPlot").innerHTML = irCurve(micOf(o, prep.samples));
     $("#irNotes").innerHTML = notesOf(prep).map((n) => `<li>${esc(n)}</li>`).join("");
   };
   let auditioned = false, playing = ""; // "new" | "old"
@@ -2009,13 +2271,13 @@ $("#irFile").addEventListener("change", async (e) => {
   for (;;) {
     const p = ask(`Trocar o Gabinete ${cab}`, `
       <p><b>${esc(name)}</b></p>
-      <div class="irplot dlgplot" id="irPlot">${irCurve(prep.samples)}</div>
+      <div class="irplot dlgplot" id="irPlot">${irCurve(micOf(o, prep.samples))}</div>
       <ul class="irnotes" id="irNotes">${notesOf(prep).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
       <fieldset class="irops"><legend>Preparo</legend>
         <label class="chk"><input type="checkbox" id="irMin" ${o.minPhase ? "checked" : ""}> Fase mínima <span class="hint">põe o corpo da IR no começo; bom para IR longa</span></label>
         <label class="chk"><input type="checkbox" id="irTrim" ${o.trimSilence ? "checked" : ""}> Cortar o silêncio do início</label>
         ${prep.channels > 1 ? `<label>Canal <select id="irCh"><option value="mix">Os dois misturados</option><option value="left">Só o esquerdo</option><option value="right">Só o direito</option></select></label>` : ""}
-        ${distHtml(o.dist)}
+        ${distHtml(o)}
       </fieldset>
       <p class="hint">${playing ? `<b>Tocando no pedal agora: ${playing === "new" ? "a IR nova" : `a do Gabinete ${cab}`}</b>, sem gravar. ` : ""}“Ouvir” toca a IR no lugar do gabinete atual sem gravar nada; alterne entre a nova e a atual para comparar. “Gravar” apaga e regrava o Gabinete ${cab}; ${irStore()[cab]?.original ? "o original já está guardado no app" : "antes disso o app lê e guarda o original"}.</p>`,
       null, [{ value: "cancel", label: "Cancelar" }, ...(canOld ? [{ value: "listenOld", label: playing === "old" ? "Tocando a atual" : "Ouvir a atual" }] : []), { value: "listen", label: playing === "new" ? "Ouvir a nova de novo" : "Ouvir a nova" }, { value: "write", label: `Gravar no Gabinete ${cab}`, primary: true }]);
@@ -2023,14 +2285,14 @@ $("#irFile").addEventListener("change", async (e) => {
     $("#irMin").addEventListener("change", (ev) => { o.minPhase = ev.target.checked; refresh(); });
     $("#irTrim").addEventListener("change", (ev) => { o.trimSilence = ev.target.checked; refresh(); });
     $("#irCh")?.addEventListener("change", (ev) => { o.channel = ev.target.value; refresh(); });
-    bindDist(o);
+    bindDist(o, () => { $("#irPlot").innerHTML = irCurve(micOf(o, prep.samples)); });
     const choice = await p;
     if (choice === "listen" || choice === "listenOld") {
       await pedalOp(async () => {
         try {
           await flushDone();
           if (state.edit[state.slot].irSection === 0) setParam("irSection", 1);
-          if (choice === "listen") await state.client.auditionIr(prep.samples, o.dist / 100);
+          if (choice === "listen") await state.client.auditionIr(micOf(o, prep.samples), o.dist / 100);
           else await state.client.auditionIr(oldP.samples, oldP.volume);
           auditioned = true;
           playing = choice === "listen" ? "new" : "old";
@@ -2040,7 +2302,7 @@ $("#irFile").addEventListener("change", async (e) => {
     }
     if (choice === "write") {
       try {
-        if (!(await irWrite(cab, (old) => IR.buildSector(prep.samples, headerFor(old, o.dist)), name, "Gravando"))) return;
+        if (!(await irWrite(cab, (old) => IR.buildSector(micOf(o, prep.samples), headerFor(old, o.dist)), name, "Gravando"))) return;
         { const s2 = irStore(); delete s2[cab].lib; irSave(s2); renderCabsTab(); }
         toast(`“${name}” gravado no Gabinete ${cab} e conferido.${state.edit[state.slot].cabinet === cab ? "" : " Toque em Usar para ouvir."}`, { kind: "ok", action: state.edit[state.slot].cabinet === cab ? undefined : { label: "Usar agora", run: () => { setParam("cabinet", cab); renderCabsTab(); } } });
       } catch (err) {
@@ -2328,6 +2590,7 @@ $$(".tabs button").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.tab === "library") renderLibrary();
   if (b.dataset.tab === "stage") renderStage();
   if (b.dataset.tab !== "tuner" && tuner.running) { tuner.stop(); setTunerOn(false); }
+  if (b.dataset.tab !== "tuner" && recorder.recording) { recStop(true); toast("A gravação parou ao sair da aba Ensaio; o take foi guardado."); }
   moveTabInk();
   closeHelp(); closeMenus();
 }));
@@ -2337,8 +2600,29 @@ function moveTabInk() {
   if (!t) return;
   bar.style.setProperty("--ink-x", `${t.offsetLeft}px`);
   bar.style.setProperty("--ink-w", `${t.offsetWidth}px`);
+  // a aba escolhida nunca fica escondida atrás da borda (ex.: Backup em 768 px)
+  const pad = 48, l = t.offsetLeft - pad, r = t.offsetLeft + t.offsetWidth + pad - bar.clientWidth;
+  if (bar.scrollLeft > l) bar.scrollTo({ left: Math.max(0, l), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  else if (bar.scrollLeft < r) bar.scrollTo({ left: r, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
-addEventListener("resize", moveTabInk);
+// Quando as abas não cabem, um degradê na borda mostra que há mais para o lado (e some no fim).
+function tabFade() {
+  const bar = $(".tabs");
+  bar.classList.toggle("fade-l", bar.scrollLeft > 2);
+  bar.classList.toggle("fade-r", bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2);
+}
+$(".tabs").addEventListener("scroll", tabFade, { passive: true });
+// sem barra de rolagem visível: a roda do mouse comum também anda pelas abas
+$(".tabs").addEventListener("wheel", (e) => {
+  const bar = e.currentTarget;
+  if (bar.scrollWidth <= bar.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  const max = bar.scrollWidth - bar.clientWidth;
+  if ((e.deltaY < 0 && bar.scrollLeft <= 0) || (e.deltaY > 0 && bar.scrollLeft >= max)) return; // no fim, a página rola
+  e.preventDefault();
+  bar.scrollLeft += e.deltaY;
+}, { passive: false });
+addEventListener("resize", () => { moveTabInk(); tabFade(); });
+requestAnimationFrame(tabFade);
 
 // ------------------------------------------------------------------ teclado
 // Setas dentro de grupos de opção (padrão ARIA de radiogroup): uma parada de Tab por grupo.
@@ -2355,9 +2639,9 @@ function radioKeys(group) {
     next.focus();
   });
 }
-["#slots", "#amps", "#cabs", "#model", "#picks", "#shelfKinds"].forEach((s) => radioKeys($(s)));
+["#slots", "#amps", "#cabs", "#model", "#picks", "#shelfKinds", "#recSlot"].forEach((s) => radioKeys($(s)));
 function rovingTabindex() {
-  ["#slots", "#amps", "#cabs", "#model", "#picks", "#shelfKinds"].forEach((s) => {
+  ["#slots", "#amps", "#cabs", "#model", "#picks", "#shelfKinds", "#recSlot"].forEach((s) => {
     const items = $$("[role=radio]", $(s));
     const sel = items.find((b) => b.getAttribute("aria-checked") === "true") || items[0];
     items.forEach((b) => (b.tabIndex = b === sel ? 0 : -1));

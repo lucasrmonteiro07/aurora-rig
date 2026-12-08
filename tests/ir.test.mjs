@@ -126,3 +126,23 @@ console.log("ok — IR: setor, bloco ao vivo, WAV, reamostragem e corte conferid
   assert.equal(IR.tailOf(IR.buildSector(new Float32Array(512).fill(0.1))), 0);
   console.log("ok — IR: fase mínima, silêncio, reamostragem, canais e cauda");
 }
+
+{ // microfone: centro mais brilhante, borda mais escura, mesma energia; ambiente soma reflexões
+  const ir = new Float32Array(512);
+  let seed = 1; // ruído com decaimento: espectro largo, como um gabinete
+  for (let i = 0; i < 512; i++) { seed = (seed * 16807) % 2147483647; ir[i] = Math.exp(-i / 30) * ((seed / 2147483647) * 2 - 1); }
+  const tilt = (s) => { const p = IR.response(s, 64), m = (a) => a.reduce((t, x) => t + x.db, 0) / a.length; return m(p.filter((x) => x.f > 5000)) - m(p.filter((x) => x.f < 800)); };
+  const energy = (s) => s.reduce((a, x) => a + x * x, 0);
+  const same = IR.micShape(ir, { pos: 50, room: 0 });
+  assert.ok(same.every((x, i) => Math.abs(x - ir[i]) < 1e-4), "no meio e seco fica como veio");
+  const center = IR.micShape(ir, { pos: 0 }), edge = IR.micShape(ir, { pos: 100 });
+  assert.ok(tilt(center) > tilt(same) + 3 && tilt(edge) < tilt(same) - 8, "centro brilha, borda escurece");
+  for (const s of [center, edge, IR.micShape(ir, { room: 100 })]) {
+    assert.equal(s.length, 512);
+    assert.ok(s.every(Number.isFinite) && Math.max(...s.map(Math.abs)) <= 1 + 1e-6);
+    assert.ok(Math.abs(energy(s) / energy(ir) - 1) < 0.05 || Math.max(...s.map(Math.abs)) >= 0.999, "mesma energia (ou pico limitado)");
+  }
+  const roomy = IR.micShape(ir, { room: 100 });
+  assert.ok(roomy.some((x, i) => i > 90 && Math.abs(x - ir[i]) > 1e-3), "ambiente soma reflexões depois de ~1,9 ms");
+  console.log("ok — microfone: posição no cone e ambiente");
+}

@@ -257,6 +257,55 @@ export function prepareIr(decoded, { normalize = true, trimSilence = true, minPh
   return { samples: out, lengthMs, cut, keptPct, keptLinear, trimmedMs, minPhase: !!minPhase, sampleRate: decoded.sampleRate, channels: decoded.channels };
 }
 
+/**
+ * Microfone no gabinete: muda o timbre da IR antes de gravar, mantendo a mesma energia
+ * (o nível continua sendo a "distância" do cabeçalho).
+ * - pos 0–100: onde o mic aponta. 0 = centro do cone (mais brilho e ataque), 50 = como veio,
+ *   100 = borda do cone (mais escuro e macio). Inclinação de até +3 / -6 dB por oitava acima de 1,5 kHz.
+ * - room 0–100: ambiente. Soma reflexões curtas (paredes e chão perto do gabinete, 1,9 a 9 ms),
+ *   cada uma mais abafada que a anterior; cabe nos 10,7 ms do pedal.
+ */
+export function micShape(samples, { pos = 50, room = 0 } = {}) {
+  const n = 1024; // 2× as 512 amostras: a inclinação não "dobra" o fim da IR para o começo
+  const re = new Float64Array(n), im = new Float64Array(n);
+  re.set(samples);
+  const tilt = pos < 50 ? ((50 - pos) / 50) * 3 : -((pos - 50) / 50) * 6; // dB por oitava
+  if (tilt) {
+    fft(re, im);
+    for (let k = 1; k <= n / 2; k++) {
+      const f = (k * IR_SR) / n;
+      const oct = Math.max(0, Math.min(3.5, Math.log2(f / 1500)));
+      const g = 10 ** ((tilt * oct) / 20);
+      re[k] *= g; im[k] *= g;
+      if (k < n / 2) { re[n - k] *= g; im[n - k] *= g; }
+    }
+    fft(re, im, true);
+  }
+  let out = Float32Array.from(re.subarray(0, IR_SAMPLES));
+  if (room > 0) {
+    const dry = out, wet = Float32Array.from(out), amt = room / 100;
+    const taps = [[1.9, 0.42], [3.1, 0.33], [4.7, 0.26], [6.3, 0.2], [8.2, 0.14]];
+    let blur = Float32Array.from(dry);
+    taps.forEach(([ms, gain], t) => {
+      // cada reflexão passa por mais um passa-baixa simples: parede absorve o agudo
+      const b2 = new Float32Array(blur.length);
+      for (let i = 0; i < blur.length; i++) b2[i] = (blur[i] + (blur[i - 1] || 0) + (blur[i - 2] || 0)) / 3;
+      blur = b2;
+      const d = Math.round((ms / 1000) * IR_SR);
+      const sign = t % 2 ? -1 : 1; // reflexões com polaridade alternada não empilham só os graves
+      for (let i = d; i < IR_SAMPLES; i++) wet[i] += sign * amt * gain * blur[i - d];
+    });
+    out = wet;
+  }
+  // mesma energia de antes; pico limitado a 1
+  const e = (a) => a.reduce((s, x) => s + x * x, 0);
+  const k0 = Math.sqrt(e(samples) / (e(out) || 1));
+  let peak = 0;
+  for (let i = 0; i < out.length; i++) { out[i] *= k0; peak = Math.max(peak, Math.abs(out[i])); }
+  if (peak > 1) for (let i = 0; i < out.length; i++) out[i] /= peak;
+  return out;
+}
+
 /** Resposta em frequência (dB) em pontos log de 60 Hz a 16 kHz, para desenhar a curva do gabinete. */
 export function response(samples, points = 64, sr = IR_SR) {
   const out = [];

@@ -28,11 +28,11 @@ pela tela:
 |---|---|
 | **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela. Cada mudança toca no pedal na hora, antes de salvar. |
 | **Pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. A tábua segue a ordem do sinal (prepara, cria o som, coloca espaço). |
-| **Clássicos** | 66 pedais com visual próprio (30 de guitarra, 23 de baixo e 13 de violão) que levam o timbre para perto de um som famoso, com **Comparar** antes e depois e uma dica de quando usar cada tipo de drive. |
+| **Clássicos** | 66 pedais com visual próprio (30 de guitarra, 23 de baixo e 13 de violão) que levam o timbre para perto de um som famoso, com **Comparar** antes e depois, uma dica de quando usar cada tipo de drive, busca e favoritos. |
 | **Palco** | Cenas para trocar de timbre clicando ou por teclas que você escolhe, sem pisar no pedal. Controladoras de pé USB que imitam teclado também servem. |
-| **Biblioteca** | 62 timbres prontos em 14 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com exportação em arquivo. |
-| **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base. Ouça no pedal antes de gravar; o original fica guardado. |
-| **Afinador e metrônomo** | Dois pedais na tela: o afinador (guitarra, violão e baixo de 4, 5 e 6 cordas) ouve a entrada de áudio do pedal; o metrônomo tem knob de andamento, tap, compassos e uma chave CLICK no Palco. |
+| **Biblioteca** | 62 timbres prontos em 14 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com busca, favoritos e exportação em arquivo. |
+| **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base, ajustando o microfone (distância, posição no cone e ambiente). Ouça no pedal antes de gravar; o original fica guardado. |
+| **Ensaio** | Quatro pedais na tela: o afinador (guitarra, violão e baixo de 4, 5 e 6 cordas) ouve a entrada de áudio do pedal; o metrônomo tem knob de andamento, tap, compassos e uma chave CLICK no Palco; o gravador guarda dois takes (A e B) do som do pedal para comparar timbres sem parar e baixar em WAV; o treino toca uma música do computador mais lenta sem mudar o tom, repetindo um trecho A–B. |
 | **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. Desfazer e refazer nas edições dos presets. |
 
 Serve nas três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. O seletor no topo troca o painel
