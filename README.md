@@ -44,7 +44,11 @@ inteiro (knobs, cores, pedais, timbres e afinações). Sem o pedal, o botão **S
 <td width="50%"><img src="docs/img/gabinetes.png" alt="Aba Gabinetes"><br><b>Gabinetes:</b> 15 caixas para ouvir e gravar no pedal.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/img/palco.png" alt="Aba Palco"><br><b>Palco:</b> cada chave é uma cena; troque de timbre clicando ou pela tecla escolhida.</td>
+<td width="50%"><img src="docs/img/biblioteca.png" alt="Aba Biblioteca com os guias de timbre"><br><b>Guias de timbre:</b> a receita completa e a cadeia montada na Pedaleira num clique.</td>
+<td width="50%"><img src="docs/img/palco.png" alt="Aba Palco"><br><b>Palco:</b> cada chave é uma cena; CLICK e PAD ligam o metrônomo e o pad.</td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/img/ensaio.png" alt="Aba Ensaio com afinador, metrônomo, gravador, treino e pad" width="520"><br><b>Ensaio:</b> afinador, metrônomo, gravador A/B, treino de música e o pad de ambiência.</td>
 </tr>
 </table>
 
@@ -147,6 +151,16 @@ em que o pedal está.
 </details>
 
 <details>
+<summary><b>Como fazer o pad sair junto com a guitarra?</b></summary>
+
+Na aba **Ensaio**, no pad, escolha **Saída → Pedal (USB-Audio)**. O pad passa a sair no fone e na saída do pedal,
+junto com a guitarra, e o delay e o reverb do pedal também pegam o pad. Deixe o **Espaço** do pad baixo para não
+somar dois reverbs, e use o **Shimmer**, que o pedal não tem. Se o pedal não aparecer na lista, ligue o afinador uma
+vez: o sistema só mostra os nomes das saídas depois de liberar o áudio.
+
+</details>
+
+<details>
 <summary><b>O Aurora RIG melhora o hardware do pedal?</b></summary>
 
 Não. O pré da entrada, os conversores (AD/DA) e a faixa dinâmica são peças da placa e do firmware de fábrica,
@@ -174,6 +188,8 @@ No seu computador: `%LOCALAPPDATA%\AuroraRIG` (Windows), `~/Library/Application 
 | Faixas dos knobs do Baixo e do Violão | Vêm do CubeSuite oficial; ainda sem teste num pedal dessas versões |
 | Gravar gabinetes (IR) | Testado no modo Simular e com um pedal de mentira nos testes automáticos. Faça o backup antes |
 | Gravar IR no Baixo | Bloqueado; no Violão é liberado com aviso |
+| Pad saindo pelo pedal (USB) | Testado num pedal real (versão Guitarra): o delay e o reverb do pedal pegam o pad |
+| Gravador A/B e microfone dos gabinetes | Testados no navegador com entrada de áudio simulada; ainda sem teste com o pedal ligado |
 | Linux | Testado com o Google Chrome |
 | macOS | Compila e empacota; ainda sem teste num Mac |
 
@@ -185,6 +201,8 @@ Testou em algo que não está aqui? Conte numa [issue](https://github.com/lucasr
 flowchart LR
   A[Aurora RIG] -->|serve a interface embutida| B[Janela: WebView2 no Windows,<br>Chrome/Edge no macOS e Linux]
   B -->|Web MIDI + SysEx| C((CUBE Baby))
+  C -->|áudio USB: afinador e gravador| B
+  B -->|áudio USB: pad| C
   B -->|localStorage| D[(Timbres, pedaleira, backups)]
 ```
 
@@ -241,7 +259,7 @@ gravações dos gabinetes originais.
 Requisitos: **Go 1.27+** e **Node 20+** (só para os testes).
 
 ```sh
-npm test                    # protocolo, IR, MIDI (com um pedal de mentira) e afinador
+npm test                    # protocolo, IR, MIDI (com um pedal de mentira), afinador, gravador e pad
 go test ./...               # servidor local
 go run tools/empacotar.go   # gera em dist/ os pacotes de Windows, macOS e Linux
 ```
@@ -256,7 +274,7 @@ python -m http.server 47822 --directory web
 ```
 
 Ao trocar o ícone, gere de novo o `rsrc_windows_amd64.syso` com
-[`go-winres`](https://github.com/tc-hib/go-winres): `go-winres make --arch amd64`.
+[`go-winres`](https://github.com/tc-hib/go-winres): `go-winres make --arch amd64,386`.
 
 ```
 aurora-rig/
@@ -271,8 +289,11 @@ aurora-rig/
 │   ├── midi.js           # conexão com o pedal e o simulador
 │   ├── ir.js             # formato dos gabinetes e leitura de WAV
 │   ├── cablib.js         # base de gabinetes (curvas e desenhos)
-│   ├── presets.js        # timbres prontos e clássicos
-│   └── tuner.js          # afinador
+│   ├── presets.js        # timbres prontos, guias de timbre e clássicos
+│   ├── tuner.js          # afinador
+│   ├── metronome.js      # metrônomo (+ metro-timer.js, o relógio num worker)
+│   ├── recorder.js       # gravador de takes A/B e WAV
+│   └── pad.js            # pad de ambiência sintetizado
 ├── tests/                # testes em Node, sem dependências
 └── docs/img/             # imagens deste README
 ```
