@@ -90,6 +90,7 @@
           <button class="btn" id="btnMore" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">Preset <svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="menu" id="moreMenu" role="menu" aria-label="Ações do preset" hidden>
             <button role="menuitem" class="mi" id="btnToLib"><b>Guardar na biblioteca</b><small>Guarda o preset atual com nome e etiquetas</small></button>
+            <button role="menuitem" class="mi" id="btnShare"><b>Compartilhar</b><small>Copia um código deste preset para mandar por mensagem</small></button>
             <button role="menuitem" class="mi" id="btnCopy"><b>Copiar ou trocar</b><small>Copia para outro preset (A, B, C) ou troca os dois</small></button>
             <button role="menuitem" class="mi" id="btnReset"><b>Voltar ao padrão</b><small>Knobs no valor inicial; dá para desfazer</small></button>
           </div>
@@ -233,8 +234,9 @@
         <button class="help" data-help="stage" aria-label="Como funciona o Palco" aria-expanded="false">?</button>
       </div>
       <div class="actions">
-        <button class="btn" id="stagePrevBtn" title="Tecla para voltar uma cena">Anterior: <kbd id="stagePrevKey"></kbd></button>
-        <button class="btn" id="stageNextBtn" title="Tecla para avançar uma cena">Próxima: <kbd id="stageNextKey"></kbd></button>
+        <button class="btn" id="stageFoot" title="Pedaleira MIDI de pé ligada ao computador: cada chave chama uma cena"><i class="dot" aria-hidden="true"></i><span id="stageFootTxt">Pedal MIDI</span></button>
+        <button class="btn" id="stagePrevBtn" title="Trocar a tecla que volta uma cena">Tecla de anterior: <kbd id="stagePrevKey"></kbd></button>
+        <button class="btn" id="stageNextBtn" title="Trocar a tecla que avança uma cena">Tecla de próxima: <kbd id="stageNextKey"></kbd></button>
         <button class="btn" id="stageEdit" aria-pressed="false">Editar cenas</button>
         <button class="btn primary-soft" id="stageAdd">Adicionar cena</button>
       </div>
@@ -262,6 +264,7 @@
     <div class="bar">
       <input class="search" id="libSearch" type="search" placeholder="Buscar timbre (ex.: blues, metal, slap)" aria-label="Buscar timbre">
       <div class="actions">
+        <button class="btn" id="libPaste" title="Recebeu um código de timbre por mensagem? Cole aqui">Colar código</button>
         <button class="btn" id="libExport">Exportar</button>
         <label class="btn">Importar<input type="file" id="libImport" accept=".json" hidden></label>
       </div>
@@ -324,6 +327,12 @@
         <div class="tun-leds" id="tunLeds" aria-hidden="true"></div>
         <div class="tun-scale" aria-hidden="true"><span>-50</span><span>0</span><span>+50</span></div>
         <div class="strings" id="tunStrings"></div>
+        <div class="tun-in" title="Nível do sinal que chega pela entrada escolhida. Se bater em CLIP, baixe o volume do pedal ou da guitarra">
+          <span>ENTRADA</span>
+          <div class="tun-meter" id="tunMeter" role="meter" aria-label="Nível de entrada" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" aria-valuetext="sem sinal"><i id="tunMeterBar"></i><b id="tunMeterHold"></b></div>
+          <output id="tunDb">–</output>
+          <em id="tunClip">CLIP</em>
+        </div>
         <div class="box-foot">
           <i class="fsw-led" id="tunLed"></i>
           <button class="box-switch" id="tunStart" aria-pressed="false" aria-label="Afinador: ligar"><span class="metal"></span></button>
@@ -451,7 +460,7 @@
       </div>
     </div>
     <ul class="hint ensaio-hints">
-      <li><b>Afinador</b> ouve a entrada do pedal (“USB-Audio”) sozinho; sem ela, usa o microfone.</li>
+      <li><b>Afinador</b> ouve a entrada do pedal (“USB-Audio”) sozinho; sem ela, usa o microfone. A barra <b>ENTRADA</b> mostra o nível do sinal: se acender <b>CLIP</b>, baixe o volume.</li>
       <li><b>Metrônomo</b> toca pelo computador e segue ligado nas outras abas (chave <b>CLICK</b> no Palco).</li>
       <li><b>Gravador</b>: grave o take A, troque o timbre, grave o B e compare sem parar. Os takes somem ao fechar: baixe o WAV para guardar.</li>
       <li><b>Treino</b>: música do computador mais lenta sem mudar o tom; marque A e B para repetir um trecho. Nada é enviado.</li>
@@ -496,7 +505,7 @@
         <label>Saída <select id="portOut"></select></label>
       </div>
       <p class="hint devinfo" id="devInfo">Conecte o pedal para ver a versão do aparelho.</p>
-      <div class="actions"><button class="btn" id="logClear">Limpar</button></div>
+      <div class="actions"><button class="btn" id="logDiag" title="Versão do app, sistema, pedal e as últimas mensagens, para colar num relato de problema. Não inclui seus timbres">Copiar diagnóstico</button><button class="btn" id="logClear">Limpar</button></div>
     </div>
     <pre class="log" id="log"></pre>
   </section>

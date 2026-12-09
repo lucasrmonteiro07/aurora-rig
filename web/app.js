@@ -7,6 +7,9 @@ import { CABS, makeIr, cabSvg } from "./cablib.js";
 import { Metronome, Tap, METERS, SOUNDS, BPM_MIN, BPM_MAX } from "./metronome.js";
 import { TakeRecorder, MAX_SECONDS } from "./recorder.js";
 import * as PAD from "./pad.js";
+import { shareMessage, decodePreset } from "./share.js";
+import { FootCtl, sigOk, sigName, resolveAction, ACTIONS as FOOT_ACTIONS } from "./footctl.js";
+import { VERSION } from "./version.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1030,6 +1033,17 @@ const LIB_SPECS = {
 let libTag = ""; // estilo escolhido no filtro
 const GENRES = ["Guias de timbre", "Rock", "Blues", "Jazz", "Funk e soul", "Pop", "MPB e bossa", "Sertanejo", "Country", "Gospel e worship", "Reggae", "Indie e alternativo", "Ambiente", "Metal", "Punk"];
 const TRASH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Copia para a área de transferência; se o sistema não deixar, mostra o texto para copiar à mão.
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg, { kind: "ok" }); }
+  catch {
+    const p = ask("Copie o texto", `<p>O app não conseguiu copiar sozinho. Selecione tudo e copie:</p><textarea class="copybox" id="copyBox" readonly rows="7">${esc(text)}</textarea>`, null, [{ value: "ok", label: "Fechar", primary: true }]);
+    $("#copyBox").focus(); $("#copyBox").select();
+    await p;
+  }
+}
+const shareItem = (x) => copyText(shareMessage(x), `Código de “${x.name}” copiado. Cole numa conversa; quem recebe usa Biblioteca → Colar código.`);
 function libCard(x, i) {
   const M = P.MODELS[state.model], p = x.params;
   const silk = Object.fromEntries(M.knobs.map(([n, sk]) => [n, sk]));
@@ -1055,6 +1069,7 @@ function libCard(x, i) {
         <div class="use" role="group" aria-labelledby="use${i}">
           ${P.SLOTS.map((sl) => `<button class="${here.includes(sl) ? "on" : ""}" data-load="${i}" data-slot="${sl}" aria-label="Usar “${esc(x.name)}” no preset ${sl}">${sl}</button>`).join("")}
         </div>
+        <button class="icon-btn" data-share="${i}" aria-label="Compartilhar “${esc(x.name)}”" title="Copiar um código deste timbre para mandar por mensagem">${SHARE_ICON}</button>
         ${x.user !== undefined ? `<button class="icon-btn danger" data-del="${x.user}" aria-label="Excluir “${esc(x.name)}”" title="Excluir">${TRASH_ICON}</button>` : ""}
       </footer>
     </article>`;
@@ -1123,6 +1138,7 @@ $("#lib").addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.clear !== undefined) { $("#libSearch").value = ""; libTag = ""; renderLibrary(); $("#libSearch").focus(); return; }
+  if (b.dataset.share !== undefined) { const x = $("#lib")._items[+b.dataset.share]; return shareItem({ model: x.model, name: x.name, params: x.params }); }
   if (b.dataset.favLib !== undefined) {
     const x = $("#lib")._items[+b.dataset.favLib];
     toggleFav(favs.lib, libKey(x), b);
@@ -1200,6 +1216,28 @@ $("#btnToLib").addEventListener("click", async () => {
   renderLibrary();
   toast(`“${name}” guardado na biblioteca.`, { kind: "ok" });
 });
+$("#btnShare").addEventListener("click", async () => {
+  const d = await ask("Compartilhar o preset " + state.slot, `<label>Nome do timbre<input type="text" id="shName" maxlength="80" value="Meu timbre ${state.slot}"></label>
+    <p class="hint">O código leva os 10 knobs e os 3 blocos deste preset. Não leva gabinetes (IR) trocados por você.</p>`, "Copiar código");
+  if (d) shareItem({ model: state.model, name: $("#shName", d).value.trim() || `Meu timbre ${state.slot}`, params: { ...state.edit[state.slot] } });
+});
+$("#libPaste").addEventListener("click", async () => {
+  const p = ask("Colar código de timbre", `<label>Código recebido<textarea class="copybox" id="pasteBox" rows="5" placeholder="aurora-rig:…"></textarea></label>
+    <p class="hint">Pode colar a mensagem inteira: o app acha o código dentro dela.</p>`, "Guardar na biblioteca");
+  $("#pasteBox").focus();
+  try { const t = await navigator.clipboard.readText(); if (/aurora-rig:/.test(t) && $("#pasteBox") && !$("#pasteBox").value) $("#pasteBox").value = t; } catch { /* sem permissão de leitura: a pessoa cola */ }
+  const d = await p;
+  if (!d) return;
+  let x;
+  try { x = decodePreset($("#pasteBox", d).value); } catch (err) { return toast(`Não deu para ler: ${err.message}.`, true); }
+  const lib = userLib();
+  if (lib.some((y) => y.model === x.model && y.name === x.name && sameParamsOf(y.params, x.params))) return toast(`“${x.name}” já está na sua biblioteca.`);
+  store.set("lib", [{ ...x, tags: ["recebido"], at: Date.now() }, ...lib]);
+  libTag = ""; $("#libSearch").value = "";
+  renderLibrary();
+  toast(x.model === state.model ? `“${x.name}” guardado em Meus timbres.` : `“${x.name}” é da versão ${P.MODELS[x.model].label}: ficou guardado e aparece quando você escolher essa versão no topo.`, { kind: "ok" });
+});
+const sameParamsOf = (a, b) => P.PARAMS.every((n) => a[n] === b[n]);
 function download(name, obj) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
@@ -1326,7 +1364,7 @@ async function readJsonFile(file) {
   try { return JSON.parse(await file.text()); } catch { throw new Error("não é um arquivo JSON"); }
 }
 // Dados do app: tudo o que fica guardado só neste computador.
-const APP_KEYS = ["lib", "deck", "stage", "backups", "ir", "ir.acoustic", "edit", "editBy", "model"];
+const APP_KEYS = ["lib", "deck", "stage", "foot", "backups", "ir", "ir.acoustic", "edit", "editBy", "model"];
 $("#bkAppExport").addEventListener("click", () => {
   const data = Object.fromEntries(APP_KEYS.map((k) => [k, store.get(k, null)]).filter(([, v]) => v !== null));
   download(`aurora-rig-dados-${new Date().toISOString().slice(0, 10)}.json`, { app: "aurora-rig", kind: "app-data", at: Date.now(), data });
@@ -1422,6 +1460,28 @@ function renderLog() {
   el.scrollTop = el.scrollHeight;
 }
 $("#logClear").addEventListener("click", () => { logLines.length = 0; renderLog(); });
+// Texto para colar num relato de problema: o que o app, o sistema e o pedal são, e o que acabou de acontecer.
+function diagText() {
+  const c = state.client, d = state.devInfo, hx = (n) => "0x" + n.toString(16);
+  const uad = navigator.userAgentData;
+  let ports = "não pedido ainda";
+  try { if (c?.access) { const p = c.ports(); ports = `entradas [${p.inputs.map((x) => x.name).join(", ") || "nenhuma"}], saídas [${p.outputs.map((x) => x.name).join(", ") || "nenhuma"}]`; } } catch { /* sem acesso */ }
+  return [
+    `Aurora RIG ${VERSION} (${typeof window.janelaMinimizar === "function" ? "janela do app" : "navegador"})`,
+    `Sistema: ${uad?.platform || navigator.platform || "?"} · ${uad?.brands?.map((b) => `${b.brand} ${b.version}`).join(", ") || navigator.userAgent}`,
+    `Janela: ${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
+    `Versão escolhida no app: ${P.MODELS[state.model].label}`,
+    `Pedal: ${c?.connected ? (c instanceof SimClient ? "simulação" : `conectado (${c.name || "sem nome"})`) : "desconectado"}`,
+    `Aparelho: ${d && !d.sim ? `versão ${hx(d.version)}, chip ${hx(d.chip)}, gabinetes em ${hx(d.irBase)}` : "não informado"}`,
+    `Web MIDI: ${navigator.requestMIDIAccess ? "sim" : "não"} · portas: ${ports}`,
+    `Pedal MIDI de pé: ${foot.name || "nenhum"}`,
+    `Áudio: escolher saída ${typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype ? "sim" : "não"} · afinador ${tuner.running ? "ligado" : "desligado"}`,
+    `Alterações não salvas: ${isDirty() ? "sim" : "não"}`,
+    `Últimas mensagens (${Math.min(30, logLines.length)} de ${logLines.length}):`,
+    ...logLines.slice(-30).map((l) => "  " + l.line),
+  ].join("\n");
+}
+$("#logDiag").addEventListener("click", () => copyText(diagText(), "Diagnóstico copiado. Cole no relato do problema (não leva seus timbres)."));
 
 // ------------------------------------------------------------------ afinador
 const tuner = new Tuner(onPitch);
@@ -1446,8 +1506,33 @@ function setTunerOn(on) {
     $("#tunNote").textContent = "–"; $("#tunNote").className = "note idle";
     $("#tunCents").textContent = "pise na chave e toque uma corda";
     $$("#tunLeds i, #tunFlat, #tunSharp, #tunStrings span").forEach((x) => x.classList.remove("on", "hit"));
+    meterReset();
   } else $("#tunCents").textContent = "toque uma corda";
 }
+// Medidor de entrada: barra em dB com marca de pico (segura 1 s) e CLIP (segura 1,5 s).
+const meter = { hold: -60, holdAt: 0, clipAt: 0, txtAt: 0 };
+const meterPct = (db) => `${Math.max(0, Math.min(100, ((db + 60) / 60) * 100)).toFixed(1)}%`;
+function meterReset() {
+  meter.hold = -60; meter.clipAt = 0;
+  $("#tunMeter").style.setProperty("--v", "0%"); $("#tunMeter").style.setProperty("--h", "0%");
+  $("#tunMeter").setAttribute("aria-valuenow", "-60"); $("#tunMeter").setAttribute("aria-valuetext", "sem sinal");
+  $("#tunDb").textContent = "–"; $("#tunClip").classList.remove("on");
+}
+tuner.onLevel = ({ db, clip }) => {
+  const now = performance.now(), m = $("#tunMeter");
+  if (db >= meter.hold || now - meter.holdAt > 1000) { meter.hold = db; meter.holdAt = now; }
+  if (clip) meter.clipAt = now;
+  m.style.setProperty("--v", meterPct(db));
+  m.style.setProperty("--h", meterPct(meter.hold));
+  if (now - meter.txtAt < 120) return; // o número e o leitor de tela não precisam de 60 atualizações por segundo
+  meter.txtAt = now;
+  const clipping = now - meter.clipAt < 1500 && meter.clipAt > 0;
+  $("#tunClip").classList.toggle("on", clipping);
+  const quiet = meter.hold <= -59;
+  $("#tunDb").textContent = quiet ? "–" : `${meter.hold.toFixed(0)} dB`;
+  m.setAttribute("aria-valuenow", meter.hold.toFixed(0));
+  m.setAttribute("aria-valuetext", quiet ? "sem sinal" : clipping ? `${meter.hold.toFixed(0)} dB, alto demais` : `${meter.hold.toFixed(0)} dB`);
+};
 function onPitch(hz) {
   const a4 = +$("#tunA4").value || 440;
   if (!hz) { $$("#tunLeds i").forEach((x) => x.classList.remove("on")); $("#tunFlat").classList.remove("on"); $("#tunSharp").classList.remove("on"); return; }
@@ -2807,7 +2892,7 @@ function cleanStage(s, model = state.model) {
       let id = String(x.id ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 16) || `c${i}`;
       while (seen.has(id)) id += "x";
       seen.add(id);
-      return { id, name: x.name.slice(0, 40), params: P.clampParamsFor(x.params, model), key: keyOk(x.key || "") ? normCode(x.key) : "", genre: typeof x.genre === "string" ? x.genre.slice(0, 30) : "" };
+      return { id, name: x.name.slice(0, 40), params: P.clampParamsFor(x.params, model), key: keyOk(x.key || "") ? normCode(x.key) : "", midi: sigOk(x.midi) ? x.midi : "", genre: typeof x.genre === "string" ? x.genre.slice(0, 30) : "" };
     });
   const k = (v, d) => (v === "" ? "" : keyOk(v || "") ? v : d);
   return { scenes, next: k(s?.next, "PageDown"), prev: k(s?.prev, "PageUp") };
@@ -2870,6 +2955,8 @@ function renderStage() {
   $$("#stageSlot button").forEach((b) => { b.setAttribute("aria-checked", b.dataset.slot === state.slot); b.tabIndex = b.dataset.slot === state.slot ? 0 : -1; });
   $("#stageEdit").setAttribute("aria-pressed", stageEditing);
   $("#stageEdit").textContent = stageEditing ? "Pronto" : "Editar cenas";
+  // as teclas de próxima/anterior já aparecem em cima das chaves: os botões para trocá-las só no modo de edição
+  $("#stagePrevBtn").hidden = $("#stageNextBtn").hidden = !stageEditing;
   $("#stageNextKey").textContent = keyName(st.next) || "sem tecla";
   $("#stagePrevKey").textContent = keyName(st.prev) || "sem tecla";
   const active = st.scenes.find((s) => s.id === stageActive);
@@ -2911,6 +2998,7 @@ function renderStage() {
   tools.innerHTML = sx ? `<span class="stage-tools-name">Chave ${si + 1}: <b>${esc(sx.name)}</b></span>
     <span class="actions" data-id="${sx.id}">
       <button class="btn small" data-stage="key" title="Definir a tecla desta cena">Tecla: ${sx.key ? esc(keyName(sx.key)) : "nenhuma"}</button>
+      <button class="btn small" data-stage="midi" title="Definir a chave do pedal MIDI de pé que chama esta cena">Pedal MIDI: ${sx.midi ? esc(sigName(sx.midi)) : `Program ${si + 1}`}</button>
       <button class="btn small ghost" data-stage="rename">Renomear</button>
       <button class="btn small ghost" data-stage="grab" title="Troca os valores desta cena pelo som atual do Preset ${state.slot}">Usar som atual</button>
       <button class="btn small ghost" data-stage="up" ${si === 0 ? "disabled" : ""} aria-label="Mover para a esquerda">←</button>
@@ -2995,6 +3083,12 @@ async function onStageClick(e) {
     return;
   }
   if (act === "key") { const code = await captureKey(x.name, x.key); if (code !== null) assignKey(st, code, (c) => (st.scenes[i].key = c)); return; }
+  if (act === "midi") {
+    if (!foot.name) { toast("Escolha primeiro a pedaleira em “Pedal MIDI”."); return footDialog(); }
+    const sig = await captureFoot(x.name, x.midi);
+    if (sig !== null) { const s2 = stageGet(); footAssign(sig, { scene: id }, s2); }
+    return;
+  }
   if (act === "rename") {
     const d = await ask("Renomear cena", `<label>Nome<input type="text" id="scRename" maxlength="40" value="${esc(x.name)}"></label>`, "Renomear");
     const name = d && $("#scRename", d).value.trim();
@@ -3022,6 +3116,100 @@ async function onStageClick(e) {
     toast(`Cena “${x.name}” removida.`, { action: { label: "Desfazer", run: () => { const s2 = stageGet(); s2.scenes.splice(i, 0, x); stageSet(s2); renderStage(); } } });
   }
 }
+// ---- pedal MIDI de pé: outra pedaleira (USB ou Bluetooth) que manda Program Change, CC ou nota ----
+// Vale em qualquer aba e com a janela em segundo plano, ao contrário das teclas.
+const footCfg = () => {
+  const f = store.get("foot", {}), map = {};
+  FOOT_ACTIONS.forEach((a) => { if (sigOk(f?.map?.[a])) map[a] = f.map[a]; });
+  return { port: typeof f?.port === "string" ? f.port.slice(0, 120) : "", map };
+};
+let footLearn = null; // enquanto um diálogo espera uma pisada, ela vai para cá
+const foot = new FootCtl((m) => {
+  if (!m.press) return;
+  if (footLearn) return footLearn(m.sig);
+  if ($("#dlg").open || pedalBusy() || stageEditing) return;
+  const r = resolveAction(m.sig, footCfg().map, stageGet().scenes);
+  if (!r) return;
+  if (r.act === "scene") { stageApply(r.id); pressFx(r.id); }
+  else if (r.act === "next" || r.act === "prev") { stageStep(r.act === "next" ? 1 : -1); pressFx(stageActive); }
+  else if (r.act === "click") metroToggle();
+  else if (r.act === "pad") padToggle();
+});
+function renderFoot() {
+  const cfg = footCfg(), live = !!cfg.port && foot.live;
+  $("#stageFoot").classList.toggle("live", live);
+  $("#stageFootTxt").textContent = cfg.port ? `Pedal MIDI: ${cfg.port}${live ? "" : " (desligado)"}` : "Pedal MIDI";
+}
+async function footUse(name) {
+  const cfg = footCfg();
+  cfg.port = name;
+  store.set("foot", cfg);
+  try { await foot.init(); await foot.use(name); } catch (e) { if (name) toast(`Sem acesso ao MIDI: ${e.message}.`, true); }
+  renderFoot();
+}
+foot.onPorts = () => { const cfg = footCfg(); if (cfg.port && !foot.live) foot.use(cfg.port).then(renderFoot, renderFoot); else renderFoot(); $("#footPort") && fillFootPorts(); };
+// Um sinal só chama uma coisa: tira de onde estava e põe no destino ({ scene: id } ou { act }).
+function footAssign(sig, dest, st = stageGet()) {
+  const cfg = footCfg();
+  if (sig) { FOOT_ACTIONS.forEach((a) => { if (cfg.map[a] === sig) delete cfg.map[a]; }); st.scenes.forEach((s) => { if (s.midi === sig) s.midi = ""; }); }
+  if (dest.act) { if (sig) cfg.map[dest.act] = sig; else delete cfg.map[dest.act]; }
+  if (dest.scene) { const s = st.scenes.find((y) => y.id === dest.scene); if (s) s.midi = sig; }
+  store.set("foot", cfg);
+  stageSet(st);
+  renderStage();
+}
+function fillFootPorts() {
+  const sel = $("#footPort"), cfg = footCfg(), list = foot.inputs();
+  const names = [...new Set([...list.map((p) => p.name), ...(cfg.port ? [cfg.port] : [])])];
+  sel.innerHTML = `<option value="">Nenhuma</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}${list.some((p) => p.name === n && p.on) ? "" : " (desligada)"}</option>`).join("");
+  sel.value = cfg.port;
+}
+const FOOT_LABELS = { next: "Próxima cena", prev: "Cena anterior", click: "CLICK (metrônomo)", pad: "PAD" };
+async function footDialog() {
+  try { await foot.init(); } catch (e) { return toast(`Sem acesso ao MIDI: ${e.message}.`, true); }
+  const rows = () => FOOT_ACTIONS.map((a) => { const s = footCfg().map[a]; return `<span>${FOOT_LABELS[a]}</span><span class="sig${s ? " set" : ""}" data-sig="${a}">${s ? esc(sigName(s)) : "sem chave"}</span><span><button type="button" class="btn small" data-foot-learn="${a}">Aprender</button>${s ? ` <button type="button" class="btn small ghost" data-foot-clear="${a}" aria-label="Tirar a chave de ${FOOT_LABELS[a]}">Tirar</button>` : ""}</span>`; }).join("");
+  const p = ask("Pedal MIDI de pé", `<p>Uma pedaleira MIDI ligada ao computador (USB ou Bluetooth) troca as cenas do Palco sem tirar a mão da guitarra. Vale em qualquer aba.</p>
+    <label>Pedaleira<select id="footPort"></select></label>
+    <p class="foot-last" id="footLast" aria-live="polite">Pise numa chave para testar.</p>
+    <div class="foot-rows" id="footRows">${rows()}</div>
+    <p class="hint">Sem nada aprendido, <b>Program 1, 2, 3…</b> chamam as cenas 1, 2, 3. Para dar outra chave a uma cena: Editar cenas → Pedal MIDI.</p>`, null, [{ value: "ok", label: "Pronto", primary: true }]);
+  fillFootPorts();
+  if (!foot.inputs().length) $("#footLast").textContent = "Nenhuma pedaleira MIDI encontrada. Ligue a sua e ela aparece na lista.";
+  let learning = "";
+  footLearn = (sig) => {
+    if (!$("#footRows")) return;
+    if (learning) { footAssign(sig, { act: learning }); $("#footLast").textContent = `${FOOT_LABELS[learning]} = ${sigName(sig)}`; learning = ""; $("#footRows").innerHTML = rows(); }
+    else { const r = resolveAction(sig, footCfg().map, stageGet().scenes), sc = r?.act === "scene" && stageGet().scenes.find((s) => s.id === r.id); $("#footLast").textContent = `Recebido: ${sigName(sig)}${r ? ` → ${sc ? `cena “${sc.name}”` : FOOT_LABELS[r.act]}` : " (sem função)"}`; }
+  };
+  $("#footPort").addEventListener("change", (e) => footUse(e.target.value));
+  $("#footRows").addEventListener("click", (e) => {
+    const l = e.target.closest("[data-foot-learn]"), c = e.target.closest("[data-foot-clear]");
+    if (c) { footAssign("", { act: c.dataset.footClear }); learning = ""; $("#footRows").innerHTML = rows(); $(`[data-foot-learn="${c.dataset.footClear}"]`)?.focus(); }
+    if (l) {
+      if (!foot.name) { $("#footLast").textContent = "Escolha a pedaleira na lista acima primeiro."; return; }
+      learning = l.dataset.footLearn; $("#footLast").textContent = `Pise na chave que vai chamar “${FOOT_LABELS[learning]}”…`;
+    }
+  });
+  await p;
+  footLearn = null;
+  renderFoot();
+}
+// Espera uma pisada para virar a chave de uma cena. Devolve o sinal, "" (tirar) ou null (cancelou).
+function captureFoot(title, current) {
+  return new Promise((resolve) => {
+    let got = null;
+    footLearn = (sig) => { got = sig; if ($("#footCap")) $("#footCap").textContent = sigName(sig); };
+    ask("Chave do pedal MIDI", `<p>Pise na chave que vai chamar <b>${esc(title)}</b>.</p>
+      <p class="keycap" id="footCap" aria-live="polite">${current ? esc(sigName(current)) : "…"}</p>
+      <p class="hint">Serve Program Change, Control Change (CC) ou nota.</p>`, null,
+      [{ value: "cancel", label: "Cancelar" }, ...(current ? [{ value: "clear", label: "Tirar a chave" }] : []), { value: "ok", label: "Usar esta chave", primary: true }]).then((v) => {
+      footLearn = null;
+      resolve(v === "clear" ? "" : v === "ok" && got !== null ? got : null);
+    });
+  });
+}
+$("#stageFoot").addEventListener("click", footDialog);
+if (footCfg().port) foot.init().then(() => foot.use(footCfg().port)).then(renderFoot, renderFoot);
 $("#stage").addEventListener("click", onStageClick);
 $("#stageTools").addEventListener("click", onStageClick);
 // pisar: a chave afunda e o LED pisca (também pelo teclado)
@@ -3086,7 +3274,7 @@ const HELP = {
   save: ["Ler, descartar e salvar", `<p><b>Mexer num knob</b> já toca no pedal, mas só fica até ele ser desligado.</p><p><b>Salvar no pedal</b> grava A, B e C na memória (antes guarda um backup). <b>Ler do pedal</b> traz o que está gravado. <b>Descartar</b> volta ao último que foi lido, sem mexer no pedal.</p><p>Errou? <kbd>${MOD}</kbd>+<kbd>Z</kbd> desfaz.</p>`],
   cabs: ["Gabinetes com segurança", "<p>1. <b>Ler os 8 do pedal</b>: guarda as IRs originais no app (não grava nada).</p><p>2. <b>Backup completo</b> (aba Backup): um arquivo seu com presets e gabinetes.</p><p>3. Ao trocar, use <b>Ouvir</b> antes de <b>Gravar</b>: ouvir não grava. Cada gravação é conferida byte a byte e o original sempre pode voltar.</p>"],
   order: ["A ordem dos pedais", "<p>Uma regra resolve quase tudo: <b>1. prepara o sinal</b> (afinador, wah, compressor), <b>2. cria o som</b> (drive, fuzz, distorção) e <b>3. coloca espaço</b> (modulação, delay e reverb). Um delay antes do drive é distorcido junto e as repetições embolam.</p><p>Na CUBE Baby a ordem dos efeitos é fixa: na tábua você escolhe o som de cada etapa, e ela já mostra cada pedal no lugar certo.</p><p><b>Amp com loop de efeitos:</b> o afinador, o wah e o ganho ficam na frente do amp; equalizador, modulação, delay e reverb vão no loop (send/return), depois do pré, e soam limpos.</p><p><b>Exceções que funcionam:</b> fuzz vintage antes do wah, porque reage melhor direto da guitarra. Boost antes do drive dá mais ganho; depois dele, só sobe o volume do solo. Pedal de volume antes do drive age como o volume da guitarra; depois, baixa o volume sem mudar o timbre.</p>"],
-  stage: ["Palco: trocar de som sem pisar no pedal", "<p>O pedal não deixa o computador trocar de preset (A, B, C). Então o app manda o <b>timbre inteiro</b> da cena para o preset em que o pedal está: diga qual é ali ao lado.</p><p>Cada cena tem uma tecla (1, 2, 3…) que você escolhe em <b>Editar cenas → Tecla</b>. Page Up/Page Down passam de cena, e controladoras de pé USB que imitam teclado também funcionam.</p><p>Nada é gravado. Ao desligar o pedal ou trocar de preset no pé, volta o que está salvo. As teclas só valem com esta aba aberta e a janela do app em primeiro plano.</p>"],
+  stage: ["Palco: trocar de som sem pisar no pedal", "<p>O pedal não deixa o computador trocar de preset (A, B, C). Então o app manda o <b>timbre inteiro</b> da cena para o preset em que o pedal está: diga qual é ali ao lado.</p><p>Cada cena tem uma tecla (1, 2, 3…) que você escolhe em <b>Editar cenas → Tecla</b>. Page Up/Page Down passam de cena, e controladoras de pé USB que imitam teclado também funcionam.</p><p><b>Pedal MIDI</b>: uma pedaleira MIDI de pé ligada ao computador chama as cenas por Program Change, CC ou nota, em qualquer aba.</p><p>Nada é gravado. Ao desligar o pedal ou trocar de preset no pé, volta o que está salvo. As teclas só valem com esta aba aberta e a janela do app em primeiro plano.</p>"],
   backup: ["Que backup usar?", "<p><b>Histórico</b>: só presets, automático. “Abrir no editor” mostra o que muda e não grava.</p><p><b>Backup completo</b>: presets + 8 gabinetes, direto do pedal.</p><p><b>Dados do app</b>: biblioteca, pedaleiras, cenas do Palco e originais, para outro computador. Importar junta sem apagar nada.</p>"],
 };
 let helpFor = null;

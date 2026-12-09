@@ -34,6 +34,14 @@ export function noteFromFreq(f, a4 = 440) {
   return { name: NOTES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1), cents: Math.round((m - r) * 100) };
 }
 
+/** Nível do sinal num bloco de amostras: pico, RMS e pico em dB (0 dB = o máximo antes de clipar). */
+export function levelOf(buf) {
+  let peak = 0, sum = 0;
+  for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > peak) peak = a; sum += buf[i] * buf[i]; }
+  const db = peak > 0 ? Math.min(0, Math.max(-60, 20 * Math.log10(peak))) : -60;
+  return { peak, rms: Math.sqrt(sum / (buf.length || 1)), db, clip: peak >= 0.98 };
+}
+
 function detect(buf, rate, [minHz, maxHz]) {
   let rms = 0;
   for (const v of buf) rms += v * v;
@@ -93,6 +101,7 @@ export class Tuner {
     let smooth = null;
     const tick = () => {
       this.an.getFloatTimeDomainData(buf);
+      this.onLevel?.(levelOf(buf));
       // decima por 4 (média = passa-baixa): ~12 kHz basta para 28–1000 Hz e corta o custo por 16
       for (let i = 0; i < dec.length; i++) dec[i] = (buf[4 * i] + buf[4 * i + 1] + buf[4 * i + 2] + buf[4 * i + 3]) / 4;
       const r = detect(dec, this.ctx.sampleRate / 4, this.range);

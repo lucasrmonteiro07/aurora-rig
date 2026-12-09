@@ -29,11 +29,12 @@ pela tela:
 | **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela. Cada mudança toca no pedal na hora, antes de salvar. |
 | **Pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. A tábua segue a ordem do sinal (prepara, cria o som, coloca espaço). |
 | **Clássicos** | 66 pedais com visual próprio (30 de guitarra, 23 de baixo e 13 de violão) que levam o timbre para perto de um som famoso, com **Comparar** antes e depois, uma dica de quando usar cada tipo de drive, busca e favoritos. |
-| **Palco** | Cenas para trocar de timbre clicando ou por teclas que você escolhe, sem pisar no pedal. Controladoras de pé USB que imitam teclado também servem. |
-| **Biblioteca** | 71 timbres prontos em 15 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com busca, favoritos e exportação em arquivo. Os 9 **guias de timbre** (worship do limpo ao drive, rock de sustain, Marshall com boost de médios, clean dos anos 80, blues texano, grunge, delay pontuado, country e metal) trazem a dica, o captador e a ordem dos pedais, mostram o que a CUBE já faz e montam a mesma cadeia na Pedaleira com um clique. |
+| **Palco** | Cenas para trocar de timbre clicando ou por teclas que você escolhe, sem pisar no pedal. Uma **pedaleira MIDI de pé** ligada ao computador (USB ou Bluetooth) também troca as cenas, passa para a próxima e liga o CLICK e o PAD: Program 1, 2, 3… já chamam as cenas 1, 2, 3, e qualquer chave (Program Change, CC ou nota) pode ser ensinada. Controladoras que imitam teclado também servem. |
+| **Biblioteca** | 71 timbres prontos em 15 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com busca, favoritos e exportação em arquivo. Cada timbre vira um **código curto** para mandar por mensagem; quem recebe cola na Biblioteca. Os 9 **guias de timbre** (worship do limpo ao drive, rock de sustain, Marshall com boost de médios, clean dos anos 80, blues texano, grunge, delay pontuado, country e metal) trazem a dica, o captador e a ordem dos pedais, mostram o que a CUBE já faz e montam a mesma cadeia na Pedaleira com um clique. |
 | **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base, ajustando o microfone (distância, posição no cone e ambiente). Ouça no pedal antes de gravar; o original fica guardado. |
-| **Ensaio** | Cinco pedais na tela: o afinador (guitarra, violão e baixo de 4, 5 e 6 cordas) ouve a entrada de áudio do pedal; o metrônomo tem knob de andamento, tap, compassos e uma chave CLICK no Palco; o gravador guarda dois takes (A e B) do som do pedal para comparar timbres sem parar e baixar em WAV; o treino toca uma música do computador mais lenta sem mudar o tom, repetindo um trecho A–B; o **pad** toca um fundo de teclado nos 12 tons (sons Quente, Etéreo, Cordas e Órgão suave; acorde aberto, maior, menor ou sus2), com brilho, espaço, shimmer e movimento, trocando de tom sem corte e com uma chave PAD no Palco; ele pode sair pelo computador ou pelo próprio pedal (USB), junto com a guitarra no fone e na mesa, e aí passa pelo delay e pelo reverb do pedal. |
+| **Ensaio** | Cinco pedais na tela: o afinador (guitarra, violão e baixo de 4, 5 e 6 cordas) ouve a entrada de áudio do pedal e mostra o nível do sinal, com aviso de CLIP; o metrônomo tem knob de andamento, tap, compassos e uma chave CLICK no Palco; o gravador guarda dois takes (A e B) do som do pedal para comparar timbres sem parar e baixar em WAV; o treino toca uma música do computador mais lenta sem mudar o tom, repetindo um trecho A–B; o **pad** toca um fundo de teclado nos 12 tons (sons Quente, Etéreo, Cordas e Órgão suave; acorde aberto, maior, menor ou sus2), com brilho, espaço, shimmer e movimento, trocando de tom sem corte e com uma chave PAD no Palco; ele pode sair pelo computador ou pelo próprio pedal (USB), junto com a guitarra no fone e na mesa, e aí passa pelo delay e pelo reverb do pedal. |
 | **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. Desfazer e refazer nas edições dos presets. |
+| **Diagnóstico** | Na aba Log MIDI, **Copiar diagnóstico** junta a versão do app, o sistema, o pedal e as últimas mensagens para colar num relato de problema (não leva os seus timbres). |
 
 Serve nas três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. O seletor no topo troca o painel
 inteiro (knobs, cores, pedais, timbres e afinações). Sem o pedal, o botão **Simular** deixa conhecer tudo.
@@ -120,6 +121,7 @@ Para remover: `./AuroraRIG/desinstalar.sh` (seus timbres continuam em `~/.config
 | Desfazer / refazer | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>⌘</kbd>+<kbd>Z</kbd> / <kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>Z</kbd> |
 | Trocar de preset no editor | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> |
 | Passar de cena no Palco | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> |
+| Chamar uma cena com o pé | Program Change 1, 2, 3… da pedaleira MIDI | igual |
 
 ## Problemas comuns
 
@@ -147,6 +149,26 @@ as cenas ficam no app.
 
 Não: o pedal ignora esse comando pelo USB. O Palco contorna isso mandando o timbre inteiro ao vivo para o preset
 em que o pedal está.
+
+</details>
+
+<details>
+<summary><b>Como trocar de cena com uma pedaleira MIDI de pé?</b></summary>
+
+Ligue a pedaleira no computador (USB ou Bluetooth) e, no **Palco**, clique em **Pedal MIDI** e escolha o nome dela.
+Pise numa chave: o app mostra o que recebeu. Sem configurar nada, Program 1, 2, 3… chamam as cenas 1, 2, 3.
+Para outras funções, clique em **Aprender** ao lado de Próxima cena, Cena anterior, CLICK ou PAD e pise na chave.
+Para dar outra chave a uma cena: **Editar cenas → Pedal MIDI**. Chaves que mandam CC precisam estar no modo
+momentâneo. A pedaleira não fala com a CUBE: ela fala com o app, que manda o timbre da cena ao pedal.
+
+</details>
+
+<details>
+<summary><b>Como mandar um timbre para outra pessoa?</b></summary>
+
+Na **Biblioteca**, clique no botão de compartilhar do cartão (ou, no Editor, **Preset → Compartilhar**). O app copia
+uma mensagem com um código que começa com `aurora-rig:`. Cole numa conversa. Quem recebe clica em **Colar código** na
+Biblioteca e cola a mensagem inteira. O código leva os 10 knobs e os 3 blocos; os gabinetes (IR) trocados não vão junto.
 
 </details>
 
@@ -190,6 +212,8 @@ No seu computador: `%LOCALAPPDATA%\AuroraRIG` (Windows), `~/Library/Application 
 | Gravar IR no Baixo | Bloqueado; no Violão é liberado com aviso |
 | Pad saindo pelo pedal (USB) | Testado num pedal real (versão Guitarra): o delay e o reverb do pedal pegam o pad |
 | Gravador A/B e microfone dos gabinetes | Testados no navegador com entrada de áudio simulada; ainda sem teste com o pedal ligado |
+| Pedaleira MIDI de pé | Testada com uma pedaleira simulada no navegador; ainda sem teste com uma pedaleira real |
+| Medidor de entrada | Testado com sinal gerado no navegador; ainda sem teste com a guitarra no pedal |
 | Linux | Testado com o Google Chrome |
 | macOS | Compila e empacota; ainda sem teste num Mac |
 
@@ -259,13 +283,13 @@ gravações dos gabinetes originais.
 Requisitos: **Go 1.27+** e **Node 20+** (só para os testes).
 
 ```sh
-npm test                    # protocolo, IR, MIDI (com um pedal de mentira), afinador, gravador e pad
+npm test                    # protocolo, IR, MIDI (com um pedal de mentira), afinador, gravador, pad e códigos de timbre
 go test ./...               # servidor local
 go run tools/empacotar.go   # gera em dist/ os pacotes de Windows, macOS e Linux
 ```
 
 O Go compila para macOS e Linux a partir de qualquer sistema (sem CGO). A versão dos pacotes vem de
-`winres/winres.json`. Só o executável do Windows: `go build -ldflags "-H windowsgui -s -w" -o AuroraRIG.exe .`
+`winres/winres.json` (e `web/version.js` precisa ser a mesma; o teste confere). Só o executável do Windows: `go build -ldflags "-H windowsgui -s -w" -o AuroraRIG.exe .`
 
 Para mexer só na interface, sirva a pasta `web/` e abra no Chrome ou no Edge:
 
@@ -293,7 +317,10 @@ aurora-rig/
 │   ├── tuner.js          # afinador
 │   ├── metronome.js      # metrônomo (+ metro-timer.js, o relógio num worker)
 │   ├── recorder.js       # gravador de takes A/B e WAV
-│   └── pad.js            # pad de ambiência sintetizado
+│   ├── pad.js            # pad de ambiência sintetizado
+│   ├── share.js          # código de timbre para compartilhar
+│   ├── footctl.js        # pedaleira MIDI de pé (Palco)
+│   └── version.js        # versão do app
 ├── tests/                # testes em Node, sem dependências
 └── docs/img/             # imagens deste README
 ```
