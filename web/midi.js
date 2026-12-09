@@ -175,7 +175,7 @@ export class CubeClient extends EventTarget {
     if (expectModel) {
       const chipModel = IR.CHIP_MODEL[info.chip];
       if (!chipModel) throw new Error(`o pedal não se identificou como uma versão conhecida (chip ${info.chip}); nada foi gravado`);
-      if (chipModel !== expectModel) throw new Error(`o pedal é da versão ${chipModel === "acoustic" ? "Violão" : "Guitarra"}, mas o app está em outra; escolha a versão certa no topo. Nada foi gravado`);
+      if (chipModel !== expectModel) throw new Error(`o pedal é da versão ${P.MODELS[chipModel]?.label || chipModel}, mas o app está em outra; escolha a versão certa no topo. Nada foi gravado`);
     }
     onProgress?.("apagando", 0);
     await this.erase(IR.IR_ROM_MEMORY, base);

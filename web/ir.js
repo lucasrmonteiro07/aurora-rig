@@ -336,8 +336,9 @@ export function writeLength(sector) {
 // Informação do aparelho (memória 0, 0x2100, 20 bytes = 5 × u32): versão, chip, …, base dos gabinetes.
 export const DEVICE_INFO = { memory: 0, address: 0x2100, length: 20 };
 export const CHIP_AC = 0x4fce;
-export const CHIP_GUITAR = 20230; // 0x4F06, "Cube Baby 20230" (projeto da comunidade); Baixo ainda desconhecido
-export const CHIP_MODEL = { [CHIP_AC]: "acoustic", [CHIP_GUITAR]: "guitar" };
+export const CHIP_GUITAR = 20230; // 0x4F06, "Cube Baby 20230" (projeto da comunidade)
+export const CHIP_BASS = 20530; // 0x5032, lido num CUBE Baby Bass real em 09/12/2026
+export const CHIP_MODEL = { [CHIP_AC]: "acoustic", [CHIP_GUITAR]: "guitar", [CHIP_BASS]: "bass" };
 export function parseDeviceInfo(bytes) {
   if (!bytes || bytes.length < 20) return null;
   const v = new DataView(Uint8Array.from(bytes).buffer);

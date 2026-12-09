@@ -76,7 +76,9 @@ export const MODELS = {
     chain: ["toneSection", "delaySection", "irSection"], // ordem do sinal na Pedaleira
   },
   bass: {
-    label: "Baixo", maker: "M-VAVE", name: "CUBE Baby Bass", badge: "BASS", verified: false, tunerRange: [28, 450], amps: [],
+    label: "Baixo", maker: "M-VAVE", name: "CUBE Baby Bass", badge: "BASS", verified: true,
+    // 09/12/2026: os 8 gabinetes lidos num Bass real (chip 20530, base 0x69000, mesmo formato); gravação ainda não testada
+    irOk: "read", tunerRange: [28, 450], amps: [],
     knobs: [
       ["volume", "VOLUME", "Volume", "pct", "master"],
       ["cabinet", "IR CAB", "IR Cab", "cab", "irSection"],
@@ -99,7 +101,7 @@ export const MODELS = {
     chain: ["irSection", "delaySection", "toneSection"],
   },
   acoustic: {
-    label: "Violão", maker: "M-VAVE", name: "CUBE Baby AC", badge: "AC", verified: false,
+    label: "Violão", maker: "M-VAVE", name: "CUBE Baby AC", badge: "AC", verified: true,
     // Mapa de knobs e endereço dos gabinetes conferidos por outro editor num CUBE Baby AC real (ainda não por nós).
     irOk: "community",
     factory: "09 04 32 50 07 64 04 0d 00 01 01 01 01 00 00 00 08 06 60 00 05 64 04 0e 00 02 01 01 01 00 00 00 1d 18 3f 00 07 64 04 0f 00 00 01 01 01 00 00 00", tunerRange: [60, 1000], amps: [],

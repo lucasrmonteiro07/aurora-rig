@@ -123,13 +123,24 @@ async function busy(btn, fn) {
 // ------------------------------------------------------------------ conexão
 // Status no topo: estado em texto + cor + ícone (nunca só cor), com o nome do pedal e da porta.
 let connPort = "";
+// Com um pedal real conectado, só a versão dele fica disponível no topo.
+function lockModel() {
+  const real = state.client?.connected && !(state.client instanceof SimClient);
+  const chip = real ? IR.CHIP_MODEL[state.devInfo?.chip] : null;
+  $$("#model button").forEach((b) => {
+    const off = !!chip && b.dataset.model !== chip;
+    b.disabled = off;
+    b.title = off ? `Conectado a um ${P.MODELS[chip].name}: desconecte para escolher outra versão.` : P.MODELS[b.dataset.model].name;
+  });
+}
 function setConn(mode, port = "") {
   if (mode === "on") connPort = port;
+  queueMicrotask(lockModel);
   const M = P.MODELS[state.model];
   const sim = mode === "on" && state.client instanceof SimClient;
   const st = sim ? "sim" : mode || "off";
   const [title, sub] = {
-    off: ["Pedal desconectado", "Ligue no USB e clique em Conectar"],
+    off: ["Pedal desconectado", "Ligue no USB: o app conecta sozinho"],
     busy: port ? [port, "não desligue o cabo USB"] : ["Conectando…", "procurando o pedal na porta MIDI"],
     on: [`${M.name} conectado`, connPort || "USB-MIDI"],
     sim: ["Modo simulação", "sem pedal: nada é enviado"],
@@ -186,11 +197,18 @@ function attach(client) {
   client.addEventListener("disconnected", (e) => { setConn(""); setSync(""); if (e.detail) toast(`Pedal desconectado (${e.detail}). Suas edições continuam no app.`, { kind: "err", action: { label: "Reconectar", run: () => connect() } }); });
 }
 
-function connect(sim = false) {
-  if (state.client?.connected) { state.client.disconnect(); setConn(""); setSync(""); return; }
-  return busy(sim ? $("#btnSim") : $("#btnConnect"), () => doConnect(sim));
+let connecting = false;
+function connect(sim = false, auto = false) {
+  if (connecting) return; // um Conectar por vez (clique e conexão automática juntos)
+  if (state.client?.connected) {
+    if (auto) return;
+    autoConn.off = true; state.client.disconnect(); setConn(""); setSync(""); return;
+  }
+  if (!auto) autoConn.off = false;
+  connecting = true;
+  return busy(sim ? $("#btnSim") : $("#btnConnect"), () => doConnect(sim, auto)).finally(() => { connecting = false; });
 }
-async function doConnect(sim) {
+async function doConnect(sim, auto = false) {
   try {
     setConn("busy");
     state.client = sim ? new SimClient() : new CubeClient();
@@ -202,23 +220,34 @@ async function doConnect(sim) {
     if (!sim && (!inId || !outId)) throw new Error("Nenhuma porta MIDI encontrada. Ligue o pedal no USB.");
     const name = await state.client.connect(inId, outId);
     setConn("on", name);
-    await readFromPedal(true);
+    if (!sim) store.set("connectedOnce", true);
     state.devInfo = null;
     try { state.devInfo = await state.client.deviceInfo(); } catch { /* aparelho que não informa: a gravação de IR confere de novo */ }
+    // O pedal diz qual versão é (chip): o app troca sozinho antes de ler, para os knobs e as faixas baterem.
+    const chipModel = state.devInfo?.sim ? null : IR.CHIP_MODEL[state.devInfo?.chip];
+    const switched = chipModel && chipModel !== state.model ? state.model : null;
+    if (switched) {
+      // como trocar de versão sem pedal: as edições da outra versão ficam guardadas nela,
+      // e voltam as desta versão (limitadas à faixa dela); nada da outra versão vai para este pedal
+      modelSwitchAsOffline = true;
+      try { $(`#model [data-model="${chipModel}"]`)?.click(); } finally { modelSwitchAsOffline = false; }
+    }
+    lockModel();
+    await readFromPedal(true);
     const hx = (n) => "0x" + (n >>> 0).toString(16).toUpperCase();
     $("#devInfo").textContent = state.devInfo?.sim ? "Simulação: sem aparelho." : state.devInfo
       ? `${state.client.name || "Aparelho"} · versão ${hx(state.devInfo.version)} · chip ${hx(state.devInfo.chip)}${IR.CHIP_MODEL[state.devInfo.chip] ? ` (${P.MODELS[IR.CHIP_MODEL[state.devInfo.chip]].label})` : " (versão não reconhecida)"} · gabinetes em ${hx(state.devInfo.irBase)}`
       : "O aparelho não informou a versão.";
-    const chipModel = state.devInfo?.sim ? null : IR.CHIP_MODEL[state.devInfo?.chip];
-    if (chipModel && chipModel !== state.model) {
+    if (switched) {
       const M = P.MODELS[chipModel];
-      toast(`Este pedal se identificou como a versão ${M.label} (${M.name}). Escolha “${M.label}” no topo para ver os knobs certos.`, { kind: "err", action: { label: `Usar ${M.label}`, run: () => $(`#model [data-model="${chipModel}"]`)?.click() } });
+      toast(`Pedal reconhecido: ${M.maker} ${M.name}. O app passou para a versão ${M.label}.`, { kind: "ok" });
     } else if (!sim && irReady() && !Object.values(irStore()).some((v) => v?.original) && !store.get("fullBackupAt", 0)) {
       setTimeout(() => toast("Dica: faça um backup completo (presets e os 8 gabinetes) antes de trocar qualquer IR.", { action: { label: "Backup completo", run: () => $("#bkFull").click() } }), 3600);
     }
   } catch (e) {
     state.client?.disconnect?.();
     setConn("");
+    if (auto) return; // tentativa automática: sem aviso de erro (o botão Conectar continua lá)
     const hint = /not.?allowed|permission|denied/i.test(e.message) ? " Permita o acesso a dispositivos MIDI no navegador." : "";
     toast(`Não conectou: ${e.message}.${hint} Feche o CubeSuite e outros programas MIDI.`, true);
   }
@@ -938,19 +967,21 @@ $("#slots").addEventListener("click", (e) => {
   state.slot = b.dataset.slot;
   renderUnit();
 });
+let modelSwitchAsOffline = false; // troca feita pelo app ao reconhecer o pedal
 $("#model").addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
+  if (!b || b.disabled) return;
   const from = state.model;
   if (b.dataset.model === from) return;
-  if (!state.client?.connected) { const by = store.get("editBy", {}); store.set("editBy", { ...(by && typeof by === "object" ? by : {}), [from]: snapshot() }); }
+  const offline = !state.client?.connected || modelSwitchAsOffline;
+  if (offline) { const by = store.get("editBy", {}); store.set("editBy", { ...(by && typeof by === "object" ? by : {}), [from]: snapshot() }); }
   hideToast(); // um "Desfazer" antigo traria valores da outra versão
   state.model = b.dataset.model;
   store.set("model", state.model);
   renderLayout();
   undo.quiet = true; // trocar de versão não entra no histórico
   // Sem pedal, os timbres do app passam para a faixa da versão escolhida (ex.: Gain 80 do Baixo vira 7 na Guitarra).
-  if (!state.client?.connected) {
+  if (offline) {
     const saved = store.get("editBy", {})?.[state.model];
     if (okBank(saved)) state.edit = JSON.parse(JSON.stringify(saved)); // os presets que esta versão tinha
     P.SLOTS.forEach((sl) => (state.edit[sl] = P.clampParams(state.edit[sl])));
@@ -1031,7 +1062,7 @@ const LIB_SPECS = {
   acoustic: ["modulation", "tone", "gain", "type"],
 };
 let libTag = ""; // estilo escolhido no filtro
-const GENRES = ["Guias de timbre", "Rock", "Blues", "Jazz", "Funk e soul", "Pop", "MPB e bossa", "Sertanejo", "Country", "Gospel e worship", "Reggae", "Indie e alternativo", "Ambiente", "Metal", "Punk"];
+const GENRES = ["Guias de timbre", "Violões famosos", "Rock", "Blues", "Jazz", "Funk e soul", "Pop", "MPB e bossa", "Sertanejo", "Country", "Gospel e worship", "Reggae", "Indie e alternativo", "Ambiente", "Metal", "Punk"];
 const TRASH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Copia para a área de transferência; se o sistema não deixar, mostra o texto para copiar à mão.
@@ -1364,7 +1395,7 @@ async function readJsonFile(file) {
   try { return JSON.parse(await file.text()); } catch { throw new Error("não é um arquivo JSON"); }
 }
 // Dados do app: tudo o que fica guardado só neste computador.
-const APP_KEYS = ["lib", "deck", "stage", "foot", "backups", "ir", "ir.acoustic", "edit", "editBy", "model"];
+const APP_KEYS = ["lib", "deck", "stage", "foot", "backups", "ir", "ir.acoustic", "ir.bass", "edit", "editBy", "model"];
 $("#bkAppExport").addEventListener("click", () => {
   const data = Object.fromEntries(APP_KEYS.map((k) => [k, store.get(k, null)]).filter(([, v]) => v !== null));
   download(`aurora-rig-dados-${new Date().toISOString().slice(0, 10)}.json`, { app: "aurora-rig", kind: "app-data", at: Date.now(), data });
@@ -1383,15 +1414,17 @@ async function importAppData(d) {
   const newBk = bks.filter((b) => !seen.has(b.at + b.hex)).map((b) => ({ at: +b.at || Date.now(), why: String(b.why || "importado").slice(0, 40), hex: b.hex, model: P.MODELS[b.model] ? b.model : undefined }))
     .sort((a, b) => b.at - a.at).slice(0, Math.max(0, 30 - oldBk.length));
   const cabs = x.ir && typeof x.ir === "object" ? x.ir : {};
-  const nCabs = Object.values(cabs).filter((v) => v?.original).length;
+  const nCabs = ["ir", "ir.acoustic", "ir.bass"].reduce((s, k) => s + Object.values(x[k] && typeof x[k] === "object" ? x[k] : {}).filter((v) => v?.original).length, 0);
   const go = await ask("Importar dados do app?", `<p>Do arquivo entram, sem apagar nada daqui:</p>
     <ul class="irnotes"><li>${newLib.length} timbre(s) novo(s) na biblioteca</li><li>${newBk.length} backup(s) de presets</li><li>até ${nCabs} original(is) de gabinete (os já guardados aqui não são trocados)</li><li>pedaleiras só nos presets que estão vazios aqui</li><li>cenas do Palco só nas versões que ainda não têm cenas aqui</li></ul>`, "Importar");
   if (!go) return;
   store.set("lib", [...newLib, ...userLib()]);
   store.set("backups", [...newBk, ...oldBk].sort((a, b) => b.at - a.at));
   const r = state.client instanceof SimClient && state.client.connected ? { n: 0, skipped: 0 } : importIrOriginalsInto("ir", cabs);
-  const cabsAc = x["ir.acoustic"] && typeof x["ir.acoustic"] === "object" ? x["ir.acoustic"] : {};
-  if (!(state.client instanceof SimClient && state.client.connected)) { const r2 = importIrOriginalsInto("ir.acoustic", cabsAc); r.n += r2.n; r.skipped += r2.skipped; }
+  for (const key of ["ir.acoustic", "ir.bass"]) {
+    const more = x[key] && typeof x[key] === "object" ? x[key] : {};
+    if (!(state.client instanceof SimClient && state.client.connected)) { const r2 = importIrOriginalsInto(key, more); r.n += r2.n; r.skipped += r2.skipped; }
+  }
   const deckIn = x.deck && typeof x.deck === "object" ? x.deck : {};
   const deck = deckAll();
   for (const [model, slots] of Object.entries(deckIn)) {
@@ -1979,6 +2012,27 @@ function irRemember(cab, sector, name) {
   irSave(all);
   irMem[cab] = sector;
 }
+// Caráter do som de uma IR em palavras, comparado com a média das caixas da mesma versão
+// (toda caixa de guitarra corta agudo; o que importa é se esta corta mais ou menos que as outras).
+function irBands(samples) {
+  const pts = IR.response(samples, 48);
+  const band = (a, b) => { const l = pts.filter((p) => p.f >= a && p.f < b); return l.reduce((s, p) => s + p.db, 0) / (l.length || 1); };
+  const lo = band(60, 250), mid = band(250, 2000), hi = band(2000, 8000);
+  return [lo - mid, hi - mid, mid - (lo + hi) / 2];
+}
+const voiceBase = {};
+function irVoice(samples) {
+  const ref = (voiceBase[state.model] ??= (() => {
+    const l = CABS.filter((c) => c.model === state.model).map((c) => irBands(cabIr(c)));
+    return l.length ? [0, 1, 2].map((i) => l.reduce((s, x) => s + x[i], 0) / l.length) : [0, 0, 0];
+  })());
+  const [g, a, m] = irBands(samples).map((v, i) => v - ref[i]);
+  const out = [];
+  if (g > 2.5) out.push("mais grave"); else if (g < -2.5) out.push("grave enxuto");
+  if (m > 2) out.push("médio na frente"); else if (m < -2) out.push("médio cavado");
+  if (a > 2.5) out.push("mais brilho"); else if (a < -2.5) out.push("agudo mais escuro");
+  return out.length ? out.join(" · ") : "equilibrado";
+}
 function irCurve(samples) {
   const pts = IR.response(samples, 72);
   const top = Math.max(...pts.map((p) => p.db));
@@ -2002,11 +2056,13 @@ function irConnected() {
 function renderCabsTab() {
   renderCabLib();
   const ok = irReady();
-  const community = P.MODELS[state.model].irOk === "community";
+  const community = P.MODELS[state.model].irOk === "community" || P.MODELS[state.model].irOk === "read";
   $("#irBlocked").hidden = ok && !community;
   $("#irBlocked").textContent = !ok
     ? `Troca de IR bloqueada no ${P.MODELS[state.model].name}: o endereço dos gabinetes dessa versão ainda não foi conferido.`
-    : `No ${P.MODELS[state.model].name}, o endereço dos gabinetes foi confirmado por outro projeto da comunidade, não por nós. Antes de gravar, o app confere o endereço que o próprio pedal informa; leia os 8 e baixe o backup primeiro.`;
+    : P.MODELS[state.model].irOk === "read"
+      ? `No ${P.MODELS[state.model].name}, os 8 gabinetes já foram lidos num pedal real (mesmo endereço e formato da Guitarra), mas gravar uma IR nesta versão ainda não foi testado. Leia os 8 e baixe o backup antes de trocar o primeiro.`
+      : `No ${P.MODELS[state.model].name}, o endereço dos gabinetes foi confirmado por outro projeto da comunidade, não por nós. Antes de gravar, o app confere o endereço que o próprio pedal informa; leia os 8 e baixe o backup primeiro.`;
   $("#irReadAll").disabled = !ok;
   $("#irFactoryFile").disabled = !ok;
   $("#irFactoryFile").closest("label").setAttribute("aria-disabled", String(!ok));
@@ -2025,6 +2081,7 @@ function renderCabsTab() {
       <header><h3>Gabinete ${cab}</h3>${cur === cab ? `<span class="here">no ${state.slot}</span>` : ""}</header>
       <p class="irname">${sec ? (custom ? `<b>${esc(info.name)}</b>` : "De fábrica") : "Ainda não lido"}${!custom && fc ? ` · ${fc[0]}` : ""}</p>
       ${!custom && fc ? `<p class="irref" title="Segundo o manual do fabricante">${esc(fc[1])}</p>` : ""}
+      ${parsed?.samples ? `<p class="irvoice">${esc(irVoice(parsed.samples))}</p>` : ""}
       ${custom && info.lib && CABS.find((x) => x.id === info.lib) ? `<div class="irthumb" aria-hidden="true">${cabSvg(CABS.find((x) => x.id === info.lib), "t" + cab)}</div>` : ""}
       <div class="irplot">${parsed && !parsed.blank ? irCurve(parsed.samples) : `<div class="irempty">${parsed?.blank ? "setor vazio" : "Leia do pedal para ver a curva"}</div>`}</div>
       ${parsed && !parsed.blank ? `<p class="irdistv">Distância ${Math.round(parsed.volume * 100)}%</p>` : ""}
@@ -2302,6 +2359,12 @@ const cabIrCache = {};
 const cabIr = (c) => (cabIrCache[c.id] ??= makeIr(c.curve));
 function renderCabLib() {
   const list = CABS.filter((c) => c.model === state.model);
+  const ac = state.model === "acoustic";
+  $("#cablibTitle").textContent = ac ? "Base de violões" : "Base de gabinetes";
+  $("#cablibHint").textContent = ac
+    ? "No CUBE Baby AC, o gabinete é o corpo do violão: a IR troca o som seco do captador pelo de um violão microfonado. Estes são formatos e madeiras dos violões mais conhecidos, recriados pela curva típica de cada um (aproximação, não gravação do original). Ouça no pedal antes de gravar."
+    : "Caixas famosas recriadas a partir da curva de resposta típica de cada uma. É aproximação, não a gravação do gabinete original. Ouça no pedal antes de gravar.";
+  $("#cablibSize").setAttribute("aria-label", ac ? "Formato do violão" : "Tamanho da caixa");
   const sizes = ["all", ...new Set(list.map((c) => c.size))];
   if (!sizes.includes(cabSize)) cabSize = "all";
   $("#cablibSize").innerHTML = list.length > 1 ? sizes.map((z) => `<button role="radio" data-size="${z}" aria-checked="${z === cabSize}">${z === "all" ? "Todos" : z}<small>${z === "all" ? list.length : list.filter((c) => c.size === z).length}</small></button>`).join("") : "";
@@ -2314,7 +2377,7 @@ function renderCabLib() {
       <div class="cabinfo">
         <h3>${esc(c.name)}${used[c.id] ? `<span class="here">no Gab. ${used[c.id]}</span>` : ""}</h3>
         <p class="ref">${esc(c.ref)}</p>
-        <p class="meta">${esc(c.speaker)} · caixa ${esc(c.back)}</p>
+        <p class="meta">${esc(c.speaker)} · ${c.kind === "body" ? esc(c.back) : `caixa ${esc(c.back)}`}</p>
         <p class="desc">${esc(c.desc)}</p>
         <div class="irplot mini">${irCurve(cabIr(c))}</div>
         <footer>
@@ -2673,14 +2736,21 @@ function deckPlace(c, { stomp = true } = {}) {
   }
 }
 
+// Valores que o pedal muda nos knobs da sua função (ex.: COMP 6/8 · TREB 72%): o detalhe do timbre.
+function pickVals(c, r) {
+  const v = P.clampParams(c.params);
+  const chips = r.own.filter((n) => KNOBS[n]).map((n) => `<i><span>${esc(KNOBS[n][3])}</span> ${esc(KNOBS[n][1](v[n]))}</i>`);
+  return chips.length ? `<span class="dvals">${chips.join("")}</span>` : "";
+}
 async function deckPick(roleId) {
   const r = DECK_ROLES[state.model].find((x) => x.id === roleId);
   const cur = deckOf()[roleId]?.id;
   const list = CLASSICS.filter((c) => c.model === state.model && r.kinds.includes(c.kind));
   const html = `<p class="hint">${esc(r.label)}: ${esc(r.hint)}. O resto da pedaleira continua como está.</p>
-    <div class="dpick" role="radiogroup" aria-label="${esc(r.label)}">
+    <div class="dpick dpick-x" role="radiogroup" aria-label="${esc(r.label)}">
       ${list.map((c) => `<label style="--c:${c.color}"><input type="radio" name="dpick" value="${c.id}" ${c.id === cur ? "checked" : ""}>
-        <i class="sw" aria-hidden="true"></i><span><b>${esc(c.name)}</b><small>${esc(c.ref)}</small></span></label>`).join("")}
+        <i class="sw" aria-hidden="true"></i><span><b>${esc(c.name)}</b><small>${esc(c.ref)}</small>
+        ${c.desc ? `<em class="ddesc">${esc(c.desc)}</em>` : ""}${pickVals(c, r)}</span></label>`).join("")}
       <label class="none"><input type="radio" name="dpick" value="" ${cur ? "" : "checked"}><i class="sw" aria-hidden="true"></i><span><b>Nenhum</b><small>espaço vazio</small></span></label>
     </div>`;
   const dlg = await ask(`Escolher ${r.label.toLowerCase()}`, html, "Colocar na pedaleira");
@@ -2694,12 +2764,18 @@ async function deckPick(roleId) {
 async function deckPickCab() {
   const d = deckOf();
   const sugg = deckParams({ ...d, cab: 0 }).cabinet;
+  const fcs = P.MODELS[state.model].factoryCabs;
   const opt = (n) => {
     const info = n ? cabInfo(n) : null;
-    return `<label><input type="radio" name="dcab" value="${n}" ${(d.cab || 0) === n ? "checked" : ""}>
-      <span><b>${n ? `Gabinete ${n}` : "Automático"}</b><small>${n ? esc(info.name) : `o do drive (Gab. ${sugg})`}</small></span></label>`;
+    const fc = n && !info.lib && info.name === "de fábrica" ? fcs?.[n - 1] : null;
+    const sub = !n ? `o que combina com o drive (hoje o Gab. ${sugg})` : info.lib ? `${info.lib.size} · ${info.lib.ref}` : fc ? `de fábrica · ${fc[0]} ${fc[1]}` : info.name;
+    const sec = n ? irSector(n) : null, parsed = sec ? IR.parseSector(sec) : null;
+    const desc = info?.lib?.desc || (parsed?.samples ? `Som: ${irVoice(parsed.samples)}.` : n ? "Leia os 8 na aba Gabinetes para ver o som deste." : "");
+    return `<label${info?.lib ? ' class="withart"' : ""}><input type="radio" name="dcab" value="${n}" ${(d.cab || 0) === n ? "checked" : ""}>
+      ${info?.lib ? `<span class="dart" aria-hidden="true">${cabSvg(info.lib, "pk" + n)}</span>` : ""}
+      <span><b>${n ? `Gabinete ${n}${info.lib ? ` · ${esc(info.lib.name)}` : ""}` : "Automático"}</b><small>${esc(sub)}</small>${desc ? `<em class="ddesc">${esc(desc)}</em>` : ""}${parsed?.samples ? `<span class="irplot micro">${irCurve(parsed.samples)}</span>` : ""}</span></label>`;
   };
-  const html = `<p class="hint">Os nomes vêm da aba Gabinetes: se você gravou uma caixa da base num gabinete, ela aparece aqui.</p>
+  const html = `<p class="hint">Os nomes vêm da aba Gabinetes: se você gravou uma caixa da base num gabinete, ela aparece aqui com o desenho e o som dela.${fcs ? " Os de fábrica seguem o manual do fabricante." : ""}</p>
     <div class="dpick cabpick2" role="radiogroup" aria-label="Gabinete">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(opt).join("")}</div>`;
   const dlg = await ask("Escolher gabinete", html, "Usar este");
   if (!dlg) return;
@@ -3209,6 +3285,33 @@ function captureFoot(title, current) {
   });
 }
 $("#stageFoot").addEventListener("click", footDialog);
+// Conexão automática: ao abrir o app e quando o cabo do pedal é ligado (Desconectar desliga até o próximo Conectar).
+const PEDAL_PORT_NAME = /cube|usb.?midi|sinco|m-?vave|cuvave/i;
+const autoConn = { access: null, off: false, last: 0 };
+async function autoConnect() {
+  if (!navigator.requestMIDIAccess || autoConn.off || state.client?.connected || connecting) return;
+  const wait = 3000 - (Date.now() - autoConn.last);
+  if (wait > 0) { clearTimeout(autoConn.retry); autoConn.retry = setTimeout(autoConnect, wait + 50); return; }
+  try {
+    if (!autoConn.access) {
+      const perm = await navigator.permissions?.query({ name: "midi", sysex: true }).catch(() => null);
+      if (perm?.state === "denied") return;
+      if (perm?.state !== "granted" && !store.get("connectedOnce", false)) return; // 1ª vez: espera o clique em Conectar
+      autoConn.access = await navigator.requestMIDIAccess({ sysex: true });
+      autoConn.access.addEventListener("statechange", (e) => {
+        if (e.port.state === "connected" && PEDAL_PORT_NAME.test(e.port.name || "")) setTimeout(autoConnect, 700);
+      });
+    }
+    // a pedaleira MIDI de pé (aba Palco) nunca é tomada pelo pedal
+    const has = (m) => [...m.values()].some((p) => PEDAL_PORT_NAME.test(p.name || "") && p.state !== "disconnected" && p.name !== foot.name);
+    if (!has(autoConn.access.inputs) || !has(autoConn.access.outputs)) return;
+    if (autoConn.off || state.client?.connected || connecting) return; // mudou durante a espera
+    autoConn.last = Date.now();
+    await connect(false, true);
+  } catch { /* sem permissão ou sem pedal: fica o botão Conectar */ }
+}
+autoConnect();
+
 if (footCfg().port) foot.init().then(() => foot.use(footCfg().port)).then(renderFoot, renderFoot);
 $("#stage").addEventListener("click", onStageClick);
 $("#stageTools").addEventListener("click", onStageClick);

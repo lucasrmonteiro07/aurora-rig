@@ -107,6 +107,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 /* amostra da cor do aparelho no seletor de versão */
 #model button { display: inline-flex; align-items: center; gap: var(--s2); }
+#model button:disabled { opacity: .38; cursor: not-allowed; }
 .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
 [data-model="guitar"] .sw { background: linear-gradient(160deg, #3a3d43, #111214); }
 [data-model="bass"] .sw { background: linear-gradient(160deg, #3d55c4, #16225e); }
@@ -1044,6 +1045,15 @@ body[data-model="acoustic"] .pedal { --accent: #ffe39a; }
 .dpick .none .sw { background: none; border: 1px dashed var(--line-strong); box-shadow: none; }
 .dpick span { display: flex; flex-direction: column; min-width: 0; }
 .dpick small { color: var(--muted); font-size: var(--fs-xs); }
+.dpick-x { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.dpick label { align-items: flex-start; position: relative; } /* o rádio escondido fica dentro da opção (antes esticava e rolava o diálogo) */
+.dpick .sw { margin-top: 2px; }
+.dpick .ddesc { font-style: normal; font-size: var(--fs-xs); color: color-mix(in srgb, var(--text) 80%, var(--muted)); margin-top: 4px; line-height: 1.4; }
+.dpick .dvals { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.dpick .dvals i { font-style: normal; font-size: 11px; font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 99px; background: rgb(255 255 255 / .06); border: 1px solid var(--line); color: var(--text); white-space: nowrap; }
+.dpick .dvals i span { color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.dpick .dart { flex: none; width: 46px; display: grid; place-items: center; }
+.dpick .dart .cabsvg { width: 46px; height: auto; max-height: 52px; filter: none; }
 .cabpick2 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 @media (max-width: 1100px) { .deckboard { justify-content: flex-start; } }
 @media (max-width: 720px) {
@@ -1296,3 +1306,39 @@ fieldset.radios label { display: flex; align-items: center; gap: var(--s2); }
 .foot-last { padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--chassis-2); font: 600 13px/1.4 Consolas, monospace; }
 .copybox { width: 100%; font: 12px/1.4 Consolas, monospace; resize: vertical; }
 .card footer .icon-btn + .icon-btn { margin-left: 0; }
+
+/* ------------------------------------------------------------------ tablet (721–1240 px)
+   Tudo numa tela: cabeçalho numa linha, abas sem cortar, pedais da Pedaleira numa fileira,
+   visor do Palco por inteiro. Alvos continuam com 44 px (uso com o dedo). */
+@media (min-width: 721px) and (max-width: 1240px) {
+  .board { flex-wrap: nowrap; zoom: .82; padding-left: var(--s3); padding-right: var(--s3); }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  .top { gap: var(--s3); padding-left: var(--s4); padding-right: var(--s4); flex-wrap: nowrap; }
+  .brand span { display: none; }
+  .brand strong { font-size: var(--fs-md); white-space: nowrap; }
+  #model button { padding-left: var(--s3); padding-right: var(--s3); }
+  .model-wrap .help { display: none; }
+  .status { min-width: 0; padding-right: var(--s3); }
+  .status small { display: none; }
+  .status b { white-space: nowrap; }
+  #btnConnect, #btnSim { padding-left: var(--s3); padding-right: var(--s3); }
+  .tabs { padding-left: var(--s2); padding-right: var(--s2); gap: 0; justify-content: space-between; }
+  .tabs .ti { display: none; }
+  .tabs button { padding: 0 var(--s3); white-space: nowrap; }
+  main { padding-left: var(--s4); padding-right: var(--s4); }
+  .stage-head { flex-wrap: wrap; gap: var(--s3) var(--s4); }
+  .stage-lcd { flex: 1 1 100%; order: -1; }
+}
+@media (max-width: 900px) and (min-width: 721px) {
+  .board { zoom: 1; flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  .tabs button, #model button { min-height: var(--hit); }
+}
+
+.dpick .dvals { flex-direction: row; }
+.dpick .dvals i span { display: inline; }
+.dpick .irplot.micro { display: block; margin-top: 6px; height: 28px; width: 100%; max-width: 200px; }
+.dpick .irplot.micro .ircurve { width: 100%; height: 28px; }
+.irvoice { margin: 2px 0 0; font-size: var(--fs-xs); color: color-mix(in srgb, var(--text) 80%, var(--muted)); }

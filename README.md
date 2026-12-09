@@ -26,17 +26,17 @@ pela tela:
 
 | | |
 |---|---|
-| **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela. Cada mudança toca no pedal na hora, antes de salvar. |
-| **Pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. A tábua segue a ordem do sinal (prepara, cria o som, coloca espaço). |
+| **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela. Cada mudança toca no pedal na hora, antes de salvar. O app conecta sozinho quando o pedal é ligado e reconhece a versão (Guitarra, Baixo ou Violão) pelo próprio pedal. |
+| **Pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. A tábua segue a ordem do sinal (prepara, cria o som, coloca espaço). Ao escolher, cada pedal mostra o que faz e os valores que coloca nos knobs, e cada gabinete mostra a curva e o som em palavras. |
 | **Clássicos** | 66 pedais com visual próprio (30 de guitarra, 23 de baixo e 13 de violão) que levam o timbre para perto de um som famoso, com **Comparar** antes e depois, uma dica de quando usar cada tipo de drive, busca e favoritos. |
 | **Palco** | Cenas para trocar de timbre clicando ou por teclas que você escolhe, sem pisar no pedal. Uma **pedaleira MIDI de pé** ligada ao computador (USB ou Bluetooth) também troca as cenas, passa para a próxima e liga o CLICK e o PAD: Program 1, 2, 3… já chamam as cenas 1, 2, 3, e qualquer chave (Program Change, CC ou nota) pode ser ensinada. Controladoras que imitam teclado também servem. |
-| **Biblioteca** | 71 timbres prontos em 15 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com busca, favoritos e exportação em arquivo. Cada timbre vira um **código curto** para mandar por mensagem; quem recebe cola na Biblioteca. Os 9 **guias de timbre** (worship do limpo ao drive, rock de sustain, Marshall com boost de médios, clean dos anos 80, blues texano, grunge, delay pontuado, country e metal) trazem a dica, o captador e a ordem dos pedais, mostram o que a CUBE já faz e montam a mesma cadeia na Pedaleira com um clique. |
-| **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 15 caixas da base, ajustando o microfone (distância, posição no cone e ambiente). Ouça no pedal antes de gravar; o original fica guardado. |
+| **Biblioteca** | 84 timbres prontos em 16 estilos (jazz, blues, MPB e bossa, worship, sertanejo, funk, metal…) e os seus, com busca, favoritos e exportação em arquivo. Cada timbre vira um **código curto** para mandar por mensagem; quem recebe cola na Biblioteca. Os 9 **guias de timbre** (worship do limpo ao drive, rock de sustain, Marshall com boost de médios, clean dos anos 80, blues texano, grunge, delay pontuado, country e metal) trazem a dica, o captador e a ordem dos pedais, mostram o que a CUBE já faz e montam a mesma cadeia na Pedaleira com um clique. Para o violão, **Violões famosos** traz 13 guias, um por violão conhecido (estilo Martin, Taylor, Gibson, Yamaha, Takamine, Ovation, clássico de nylon e viola caipira). |
+| **Gabinetes (IR)** | Troque a IR dos gabinetes 1 a 8 por um `.wav` seu ou por uma das 22 caixas da base (12 de guitarra e 10 de baixo, desenhadas em 3D), ajustando o microfone (distância, posição no cone e ambiente). No Violão, a base vira **Base de violões**: 13 corpos de violões conhecidos. Ouça no pedal antes de gravar; o original fica guardado. |
 | **Ensaio** | Cinco pedais na tela: o afinador (guitarra, violão e baixo de 4, 5 e 6 cordas) ouve a entrada de áudio do pedal e mostra o nível do sinal, com aviso de CLIP; o metrônomo tem knob de andamento, tap, compassos e uma chave CLICK no Palco; o gravador guarda dois takes (A e B) do som do pedal para comparar timbres sem parar e baixar em WAV; o treino toca uma música do computador mais lenta sem mudar o tom, repetindo um trecho A–B; o **pad** toca um fundo de teclado nos 12 tons (sons Quente, Etéreo, Cordas e Órgão suave; acorde aberto, maior, menor ou sus2), com brilho, espaço, shimmer e movimento, trocando de tom sem corte e com uma chave PAD no Palco; ele pode sair pelo computador ou pelo próprio pedal (USB), junto com a guitarra no fone e na mesa, e aí passa pelo delay e pelo reverb do pedal. |
 | **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. Desfazer e refazer nas edições dos presets. |
 | **Diagnóstico** | Na aba Log MIDI, **Copiar diagnóstico** junta a versão do app, o sistema, o pedal e as últimas mensagens para colar num relato de problema (não leva os seus timbres). |
 
-Serve nas três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. O seletor no topo troca o painel
+Serve nas três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. Com o pedal ligado, o app escolhe a versão sozinho e trava o seletor nela; sem o pedal, o seletor no topo troca o painel
 inteiro (knobs, cores, pedais, timbres e afinações). Sem o pedal, o botão **Simular** deixa conhecer tudo.
 
 <table>
@@ -106,7 +106,8 @@ Para remover: `./AuroraRIG/desinstalar.sh` (seus timbres continuam em `~/.config
 ## Primeiros passos
 
 1. Feche o CubeSuite e outros programas que usem o MIDI do pedal.
-2. Ligue a CUBE Baby no USB, abra o Aurora RIG, escolha a versão do seu pedal no topo e clique em **Conectar**.
+2. Ligue a CUBE Baby no USB, abra o Aurora RIG e clique em **Conectar**. O app reconhece a versão do pedal e,
+   das próximas vezes, conecta sozinho ao abrir e ao ligar o cabo.
    No macOS e no Linux o navegador pede para liberar os dispositivos MIDI: aceite.
 3. Mexa nos knobs: o som muda na hora, mas some ao desligar o pedal.
 4. Gostou? **Salvar no pedal** grava os presets A, B e C (antes o app guarda um backup).
@@ -207,9 +208,11 @@ No seu computador: `%LOCALAPPDATA%\AuroraRIG` (Windows), `~/Library/Application 
 | | Situação |
 |---|---|
 | Ler e salvar presets, editar ao vivo | Testado num pedal real (versão Guitarra) |
-| Faixas dos knobs do Baixo e do Violão | Vêm do CubeSuite oficial; ainda sem teste num pedal dessas versões |
+| Baixo (CUBE Baby Bass) | Testado num pedal real: reconhecimento pelo chip, leitura dos presets e dos 8 gabinetes. O som de cada knob ainda não foi conferido de ouvido |
+| Faixas dos knobs do Violão | Vêm do CubeSuite oficial e de outro editor; ainda sem teste num pedal desta versão |
 | Gravar gabinetes (IR) | Testado no modo Simular e com um pedal de mentira nos testes automáticos. Faça o backup antes |
-| Gravar IR no Baixo | Bloqueado; no Violão é liberado com aviso |
+| Gravar IR no Baixo e no Violão | Liberado com aviso: no Baixo os gabinetes já foram lidos num pedal real, mas gravar ainda não foi testado |
+| Tablet | Layout conferido no navegador em 768×1024, 1024×768 e 1180×820; ainda sem teste num tablet de verdade |
 | Pad saindo pelo pedal (USB) | Testado num pedal real (versão Guitarra): o delay e o reverb do pedal pegam o pad |
 | Gravador A/B e microfone dos gabinetes | Testados no navegador com entrada de áudio simulada; ainda sem teste com o pedal ligado |
 | Pedaleira MIDI de pé | Testada com uma pedaleira simulada no navegador; ainda sem teste com uma pedaleira real |
