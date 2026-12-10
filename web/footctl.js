@@ -20,7 +20,7 @@ export function sigName(s) {
   return k === "pc" ? `Program ${+n + 1}` : k === "cc" ? `CC ${n}` : `Nota ${n}`;
 }
 
-export const ACTIONS = ["next", "prev", "click", "pad"];
+export const ACTIONS = ["next", "prev", "songNext", "songPrev", "click", "pad", "loop"];
 
 /**
  * O que uma pisada faz. Ordem: ação aprendida (próxima, anterior, CLICK, PAD), cena aprendida e,

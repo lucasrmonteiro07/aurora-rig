@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"syscall"
@@ -54,6 +55,12 @@ func main() {
 
 	_ = w.Bind("janelaMinimizar", func() { w.Dispatch(func() { _, _, _ = pShowWindow.Call(hwnd, 6) }) }) // SW_MINIMIZE
 	_ = w.Bind("janelaFechar", func() { w.Dispatch(w.Terminate) })
+	// abre a página de uma versão nova no navegador do sistema (só endereços do próprio projeto)
+	_ = w.Bind("abrirPagina", func(u string) {
+		if linkPermitido(u) {
+			_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
+		}
+	})
 	w.Navigate("http://" + addr + "/")
 	w.Run()
 }

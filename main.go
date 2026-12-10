@@ -7,6 +7,7 @@ import (
 	"embed"
 	"io/fs"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -18,6 +19,21 @@ const (
 	addr   = "127.0.0.1:47821" // porta fixa: a biblioteca, a pedaleira e os backups ficam no localStorage dessa origem
 	titulo = "Aurora RIG"
 )
+
+// paginaDoProjeto: o único endereço que o app abre no navegador do sistema (a página das versões).
+const paginaDoProjeto = "https://github.com/lucasrmonteiro07/aurora-rig/"
+
+func linkPermitido(u string) bool {
+	if !strings.HasPrefix(u, paginaDoProjeto) || len(u) == len(paginaDoProjeto) || strings.ContainsAny(u, ` "<>^{|}%`) || strings.Contains(u, "..") {
+		return false
+	}
+	for _, r := range u {
+		if r < 0x21 || r == 0x5c || r == 0x60 || r > 0x7e {
+			return false
+		}
+	}
+	return true
+}
 
 // ultimoPing: a página chama /ping a cada 4 s enquanto está aberta (unix nano).
 var ultimoPing atomic.Int64
@@ -37,7 +53,7 @@ func servidor() http.Handler {
 		}
 		h := w.Header()
 		h.Set("Cache-Control", "no-cache")
-		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")

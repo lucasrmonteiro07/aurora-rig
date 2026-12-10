@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aurora RIG — CUVAVE CUBE Baby</title>
 <link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141210">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
 <style>
   /* tela de abertura: estilo próprio aqui, para aparecer antes do app.css e do app.js */
@@ -237,9 +240,18 @@
         <button class="btn" id="stageFoot" title="Pedaleira MIDI de pé ligada ao computador: cada chave chama uma cena"><i class="dot" aria-hidden="true"></i><span id="stageFootTxt">Pedal MIDI</span></button>
         <button class="btn" id="stagePrevBtn" title="Trocar a tecla que volta uma cena">Tecla de anterior: <kbd id="stagePrevKey"></kbd></button>
         <button class="btn" id="stageNextBtn" title="Trocar a tecla que avança uma cena">Tecla de próxima: <kbd id="stageNextKey"></kbd></button>
+        <button class="btn" id="stageSongPrevBtn" title="Trocar a tecla que volta uma música" hidden>Música anterior: <kbd id="stageSongPrevKey"></kbd></button>
+        <button class="btn" id="stageSongNextBtn" title="Trocar a tecla que avança uma música" hidden>Próxima música: <kbd id="stageSongNextKey"></kbd></button>
         <button class="btn" id="stageEdit" aria-pressed="false">Editar cenas</button>
         <button class="btn primary-soft" id="stageAdd">Adicionar cena</button>
       </div>
+    </div>
+    <div class="song-bar" role="group" aria-label="Repertório">
+      <button class="icon-btn" id="songPrev" aria-label="Música anterior">&#8249;</button>
+      <label class="song-pick"><span class="sr-only">Música</span><select id="songSel"></select></label>
+      <button class="icon-btn" id="songNext" aria-label="Próxima música">&#8250;</button>
+      <span class="song-info" id="songInfo"></span>
+      <span class="actions"><button class="btn small" id="songEdit">Editar música</button><button class="btn small primary-soft" id="songNew">Nova música</button></span>
     </div>
     <div class="stage-deck" id="stageDeck">
       <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
@@ -288,6 +300,7 @@
             <label role="menuitem" class="mi" tabindex="-1"><b>De fábrica (CubeSuite)…</b><small>Usa os arquivos da pasta bin do CubeSuite oficial e confere com o seu pedal</small><input type="file" id="irFactoryFile" accept=".bin" hidden></label>
           </div>
         </div>
+        <button class="btn" id="irCapture" title="Grava a IR do seu amplificador ou caixa com um microfone">Capturar meu gabinete</button>
         <button class="btn primary-soft" id="irReadAll" title="Lê os 8 gabinetes e guarda os originais no app (não grava nada)">Ler os 8 do pedal</button>
         <button class="help" data-help="cabs" aria-label="Ajuda: gabinetes">?</button>
       </div>
@@ -362,6 +375,11 @@
             <label>Compasso <select id="metMeter"></select></label>
             <label>Som <select id="metSound"></select></label>
             <label>Volume <input id="metVol" type="range" min="0" max="100" value="80"></label>
+            <div class="met-delay" id="metDelayRow">
+              <label>Delay no tempo <select id="metDelay"></select></label>
+              <button class="btn small ghost" id="metDelayCal" title="Ensinar ao app quantos ms vale cada passo do TIME no seu pedal">Calibrar</button>
+              <small id="metDelayInfo"></small>
+            </div>
           </div>
         </div>
         <div class="box-foot">
@@ -402,6 +420,34 @@
         </div>
       </div>
 
+      <!-- pedal looper: grava alguns compassos presos ao CLICK e repete, com camadas por cima -->
+      <div class="cbox box-loop" id="loopBox">
+        <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+        <div class="box-brand">AURORA <b>LOOP</b></div>
+        <div class="box-lcd loop-lcd">
+          <div class="rec-top"><b id="loopTime">0 camadas</b><span id="loopMsg" aria-live="polite">pise para gravar no próximo compasso</span></div>
+          <div class="loop-bar" aria-hidden="true"><i id="loopPos"></i><span id="loopBeats"></span></div>
+          <div class="rec-meter" aria-hidden="true"><i id="loopLevel"></i></div>
+        </div>
+        <div class="rec-ctrls">
+          <label>Tamanho <select id="loopBars"></select></label>
+          <div class="rec-row" id="loopRow1" hidden>
+            <button class="btn small" id="loopPlay">Parar</button>
+            <button class="btn small" id="loopUndo">Desfazer camada</button>
+          </div>
+          <div class="rec-row" id="loopRow2" hidden>
+            <button class="btn small ghost danger" id="loopClear">Apagar o loop</button>
+            <button class="btn small" id="loopWav">Baixar WAV</button>
+          </div>
+          <label>Volume <input type="range" id="loopVol" min="0" max="100" value="90"></label>
+        </div>
+        <div class="box-foot">
+          <i class="fsw-led" id="loopLed"></i>
+          <button class="box-switch" id="loopStart" aria-pressed="false" aria-label="Looper: gravar"><span class="metal"></span></button>
+          <span class="box-strip" id="loopState">VAZIO</span>
+        </div>
+      </div>
+
       <!-- pedal de treino: toca uma música mais lenta sem mudar o tom, repetindo um trecho -->
       <div class="cbox box-jam" id="jamBox">
         <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
@@ -425,6 +471,9 @@
           <div class="rec-row jam-more" hidden>
             <button class="btn small" id="jamBack" disabled aria-label="Voltar 5 segundos">−5 s</button>
             <label class="jam-vol">Volume <input type="range" id="jamVol" min="0" max="100" value="80"></label>
+          </div>
+          <div class="rec-row jam-more" hidden>
+            <button class="btn small primary-soft" id="jamMatch" title="Ouve o trecho marcado (ou 30 s a partir de onde está) e sugere gabinete, EQ e drive">Quero este som</button>
           </div>
         </div>
         <div class="box-foot">
@@ -463,7 +512,8 @@
       <li><b>Afinador</b> ouve a entrada do pedal (“USB-Audio”) sozinho; sem ela, usa o microfone. A barra <b>ENTRADA</b> mostra o nível do sinal: se acender <b>CLIP</b>, baixe o volume.</li>
       <li><b>Metrônomo</b> toca pelo computador e segue ligado nas outras abas (chave <b>CLICK</b> no Palco).</li>
       <li><b>Gravador</b>: grave o take A, troque o timbre, grave o B e compare sem parar. Os takes somem ao fechar: baixe o WAV para guardar.</li>
-      <li><b>Treino</b>: música do computador mais lenta sem mudar o tom; marque A e B para repetir um trecho. Nada é enviado.</li>
+      <li><b>Looper</b>: segue o <b>CLICK</b>. Pise e ele conta até o próximo compasso, grava o tamanho escolhido e repete; pise de novo para gravar outra camada por cima (até 8). Grava a mesma entrada do afinador e do gravador. A pedaleira MIDI de pé também aciona (Palco → Pedal MIDI → LOOP).</li>
+      <li><b>Treino</b>: música do computador mais lenta sem mudar o tom; marque A e B para repetir um trecho. Nada é enviado. <b>Quero este som</b> ouve o trecho e sugere um ponto de partida (gabinete, EQ e drive); funciona melhor num trecho em que o instrumento aparece sozinho ou bem na frente.</li>
       <li><b>Pad</b>: fundo de teclado para tocar junto. Em <b>Saída</b>, escolha o pedal para o pad sair no fone ou na mesa junto com a guitarra, num cabo só; aí o delay e o reverb do pedal também pegam o pad (deixe o Espaço do pad baixo e use o Shimmer, que o pedal não tem). Clique no tom da música; trocar de tom cruza os sons sem corte. Segue tocando nas outras abas (chave <b>PAD</b> no Palco).</li>
     </ul>
   </section>
@@ -505,7 +555,7 @@
         <label>Saída <select id="portOut"></select></label>
       </div>
       <p class="hint devinfo" id="devInfo">Conecte o pedal para ver a versão do aparelho.</p>
-      <div class="actions"><button class="btn" id="logDiag" title="Versão do app, sistema, pedal e as últimas mensagens, para colar num relato de problema. Não inclui seus timbres">Copiar diagnóstico</button><button class="btn" id="logClear">Limpar</button></div>
+      <div class="actions"><button class="btn" id="logDiag" title="Versão do app, sistema, pedal e as últimas mensagens, para colar num relato de problema. Não inclui seus timbres">Copiar diagnóstico</button><button class="btn" id="logUpdate" title="Pergunta ao GitHub se já saiu uma versão mais nova">Procurar versão nova</button><button class="btn" id="logClear">Limpar</button></div>
     </div>
     <pre class="log" id="log"></pre>
   </section>

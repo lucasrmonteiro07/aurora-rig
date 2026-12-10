@@ -1,2 +1,2 @@
 // Versão do app (igual à do AuroraRIG.exe em winres/winres.json; o teste confere).
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";

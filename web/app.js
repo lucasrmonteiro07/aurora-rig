@@ -5,11 +5,17 @@ import { STARTER, CLASSICS } from "./presets.js";
 import * as IR from "./ir.js";
 import { CABS, makeIr, cabSvg } from "./cablib.js";
 import { Metronome, Tap, METERS, SOUNDS, BPM_MIN, BPM_MAX } from "./metronome.js";
-import { TakeRecorder, MAX_SECONDS } from "./recorder.js";
+import { TakeRecorder, MAX_SECONDS, wavFromChannels } from "./recorder.js";
+import { Looper, LOOP_BARS, loopSeconds } from "./looper.js";
+import { NOTES as DELAY_NOTES, noteMs, fitPoints, stepFor, rangeMs } from "./delaysync.js";
+import { captureSweep, deconvolve, SWEEP } from "./capture.js";
+import { analyze as matchAnalyze, suggest as matchSuggest, balanceOf } from "./match.js";
 import * as PAD from "./pad.js";
 import { shareMessage, decodePreset } from "./share.js";
 import { FootCtl, sigOk, sigName, resolveAction, ACTIONS as FOOT_ACTIONS } from "./footctl.js";
 import { VERSION } from "./version.js";
+import { normalizeStage, songStep, songInfo, SONG_MAX } from "./setlist.js";
+import { checkLatest, newer, CHECK_EVERY, RELEASES_PAGE } from "./update.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -794,6 +800,7 @@ function renderAll() {
   if (state.client?.connected) setConn("on", connPort);
   renderAmps();
   renderShelf();
+  renderDelayRow();
   renderUnit();
   renderLibrary();
   renderTunerStrings();
@@ -1435,7 +1442,9 @@ async function importAppData(d) {
   const stIn = x.stage && typeof x.stage === "object" && !Array.isArray(x.stage) ? x.stage : {};
   const stAll = stageAll();
   for (const [model, st] of Object.entries(stIn)) {
-    if (P.MODELS[model] && Array.isArray(st?.scenes) && st.scenes.length && !stAll[model]?.scenes?.length) stAll[model] = cleanStage(st, model);
+    if (!P.MODELS[model] || !st || typeof st !== "object") continue;
+    const inc = cleanStage(st, model), have = cleanStage(stAll[model] || {}, model);
+    if (inc.songs.some((x) => x.scenes.length) && !have.songs.some((x) => x.scenes.length)) stAll[model] = inc;
   }
   store.set("stage", stAll);
   renderLibrary(); renderBackups(); renderDeck(); renderStage();
@@ -1642,6 +1651,7 @@ function renderMetro() {
   $("#metSound").value = metro.sound;
   $("#metVol").value = Math.round(metro.volume * 100);
   $("#stageClickBpm").textContent = `${metro.bpm} BPM · ${metro.meter}`;
+  if ($("#metDelayRow")) renderDelayRow();
   const m = METERS[metro.meter];
   if ($("#metBeats").childElementCount !== m.beats || $("#metBeats").dataset.m !== metro.meter) {
     $("#metBeats").innerHTML = Array.from({ length: m.beats }, (_, b) => `<i class="${b === 0 || m.accents.includes(b) ? "acc" : ""}"></i>`).join("");
@@ -1659,6 +1669,101 @@ function setBpm(v) {
   const n = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(v)));
   if (!Number.isFinite(n) || n === metro.bpm) return renderMetro();
   metro.bpm = n; metSave(); renderMetro();
+  delaySync();
+  loopTempoChanged();
+}
+// O loop tem o tamanho do andamento e do compasso em que foi gravado: se o clique muda, ele para (dá para apagar e gravar outro).
+function loopTempoChanged() {
+  if (!looper.layers.length || looper.state === "stopped") return;
+  looper.stop(); renderLoop();
+  $("#loopMsg").textContent = "parado: o andamento mudou";
+}
+
+// ---- delay no andamento (Guitarra): o TIME acompanha o CLICK, a música do repertório e o tap
+// O passo → ms vem da calibração pelo ouvido (ninguém publicou a tabela do pedal).
+const delayCfg = () => {
+  const d = store.get("delaySync", {}) || {};
+  return { note: DELAY_NOTES[d.note] ? d.note : "", points: Array.isArray(d.points) ? d.points.filter((p) => Number.isFinite(p?.step) && Number.isFinite(p?.ms)).slice(0, 2) : [] };
+};
+let delayWarned = 0;
+function delaySync(force = false) {
+  if (state.model !== "guitar") return;
+  const c = delayCfg(), fit = fitPoints(c.points);
+  if (!c.note || !fit) return;
+  const ms = noteMs(metro.bpm, c.note), step = stepFor(ms, fit, P.PARAM_MAX.time);
+  if (step === null) {
+    if (force || !delayWarned) toast(`${Math.round(ms)} ms (${DELAY_NOTES[c.note].label.toLowerCase()} a ${metro.bpm} BPM) fica fora do TIME do pedal (${rangeMs(fit, P.PARAM_MAX.time).join("–")} ms).`);
+    delayWarned = true; // avisa ao sair da faixa, não a cada BPM do knob
+    return;
+  }
+  delayWarned = false;
+  if (state.edit[state.slot].time !== step) setParam("time", step);
+  renderDelayRow();
+}
+function renderDelayRow() {
+  const row = $("#metDelayRow");
+  row.hidden = state.model !== "guitar";
+  if (row.hidden) return;
+  const c = delayCfg(), fit = fitPoints(c.points);
+  const sel = $("#metDelay");
+  sel.innerHTML = `<option value="">Desligado</option>` + Object.entries(DELAY_NOTES).map(([k, v]) => `<option value="${k}" ${fit ? "" : "disabled"}>${v.label}</option>`).join("");
+  sel.value = fit ? c.note : "";
+  $("#metDelayInfo").textContent = !fit ? "calibre uma vez para ligar"
+    : c.note ? `${Math.round(noteMs(metro.bpm, c.note))} ms → TIME ${state.edit[state.slot].time}` : `cada passo ≈ ${Math.round(fit.a)} ms`;
+}
+$("#metDelay").addEventListener("change", (e) => {
+  const d = store.get("delaySync", {}) || {};
+  store.set("delaySync", { ...d, note: e.target.value });
+  if (e.target.value && state.edit[state.slot].delaySection === 0) setParam("delaySection", 1);
+  delaySync(true); renderDelayRow();
+});
+$("#metDelayCal").addEventListener("click", delayCalDialog);
+async function delayCalDialog() {
+  if (state.model !== "guitar") return;
+  const c = delayCfg(), pts = [...c.points];
+  const defs = [140, 90];
+  const row = (i) => {
+    const p = pts[i], bpm = p ? Math.round(60000 / p.ms) : defs[i];
+    return `<div class="cal-row" data-cal="${i}">
+      <b>${i + 1}º ponto</b>
+      <label>Andamento<span class="suffix"><input type="number" class="cal-bpm" min="40" max="240" value="${bpm}"><span>BPM</span></span></label>
+      <button type="button" class="btn small" data-cal-act="click">Tocar o CLICK</button>
+      <label class="cal-time">TIME <input type="range" class="cal-step" min="0" max="${P.PARAM_MAX.time}" value="${p ? p.step : state.edit[state.slot].time}"><output>${p ? p.step : state.edit[state.slot].time}</output></label>
+      <button type="button" class="btn small primary-soft" data-cal-act="save">Guardar</button>
+      <small class="cal-ok">${p ? `guardado: TIME ${p.step} = ${Math.round(p.ms)} ms` : "ainda não"}</small>
+    </div>`;
+  };
+  const body = () => `<p>O app ainda não sabe quantos milissegundos vale cada passo do <b>TIME</b> no seu pedal. Ensine pelo ouvido, em dois andamentos:</p>
+    <ol class="cal-steps"><li>Suba o MIX e deixe o FEEDBACK baixo, para ouvir uma repetição só.</li>
+    <li>Toque o CLICK e pise uma nota curta junto com um clique.</li>
+    <li>Mova o TIME até a repetição cair em cima do clique seguinte (o pedal muda na hora) e clique em <b>Guardar</b>.</li></ol>
+    ${row(0)}${row(1)}<p class="hint" id="calFit"></p>`;
+  const p = ask("Calibrar o delay no tempo", body(), null, [{ value: "cancel", label: "Fechar" }, { value: "ok", label: "Pronto", primary: true }]);
+  if (state.edit[state.slot].delaySection === 0) setParam("delaySection", 1);
+  const showFit = () => { const f = fitPoints(pts); $("#calFit").textContent = f ? `Cada passo ≈ ${Math.round(f.a)} ms; o TIME vai de ${rangeMs(f, P.PARAM_MAX.time).join(" a ")} ms.` : "Faltam os dois pontos, em andamentos diferentes."; };
+  showFit();
+  const off = new AbortController(); // os ouvintes saem com a janela (o #dlgBody é reaproveitado)
+  $("#dlgBody").addEventListener("input", (e) => {
+    if (!e.target.classList.contains("cal-step")) return;
+    e.target.nextElementSibling.textContent = e.target.value;
+    setParam("time", +e.target.value);
+  }, { signal: off.signal });
+  $("#dlgBody").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cal-act]");
+    if (!b) return;
+    const r = b.closest("[data-cal]"), i = +r.dataset.cal, bpm = Math.max(40, Math.min(240, +$(".cal-bpm", r).value || defs[i]));
+    if (b.dataset.calAct === "click") { setBpm(bpm); if (!metro.running) await metroToggle(); return; }
+    pts[i] = { step: +$(".cal-step", r).value, ms: 60000 / bpm };
+    $(".cal-ok", r).textContent = `guardado: TIME ${pts[i].step} = ${Math.round(pts[i].ms)} ms`;
+    showFit();
+  }, { signal: off.signal });
+  await p;
+  off.abort();
+  const f = fitPoints(pts);
+  if (pts.length) store.set("delaySync", { ...(store.get("delaySync", {}) || {}), points: pts.filter(Boolean) });
+  if (pts.filter(Boolean).length === 2 && !f) toast("Os dois pontos não fecham (TIME maior tem de dar eco mais longo). Calibre de novo.", true);
+  else if (f) toast(`Delay calibrado: cada passo do TIME ≈ ${Math.round(f.a)} ms. Escolha a figura em “Delay no tempo”.`, { kind: "ok" });
+  renderDelayRow();
 }
 function onBeat(b, accent) {
   $$("#metBeats i").forEach((x, n) => x.classList.toggle("on", n === b));
@@ -1669,6 +1774,7 @@ function onBeat(b, accent) {
 }
 async function metroToggle() {
   try { await metro.toggle(); } catch (e) { toast(`Sem áudio para o metrônomo: ${e.message}`, true); }
+  if (!metro.running && looper.layers.length && looper.state !== "stopped") { looper.stop(); renderLoop(); } // o loop segue o clique
   renderMetro();
 }
 $("#metStart").addEventListener("click", metroToggle);
@@ -1677,7 +1783,7 @@ $("#metTap").addEventListener("click", () => { const b = tap.hit(); if (b) setBp
 $("#metMinus").addEventListener("click", () => setBpm(metro.bpm - 1));
 $("#metPlus").addEventListener("click", () => setBpm(metro.bpm + 1));
 $("#metBpm").addEventListener("change", (e) => setBpm(+e.target.value || metro.bpm));
-$("#metMeter").addEventListener("change", (e) => { metro.meter = e.target.value; metro.beat = 0; metSave(); renderMetro(); });
+$("#metMeter").addEventListener("change", (e) => { metro.meter = e.target.value; metro.beat = 0; metSave(); renderMetro(); loopTempoChanged(); });
 $("#metSound").addEventListener("change", (e) => { metro.sound = e.target.value; metSave(); });
 $("#metVol").addEventListener("input", (e) => { metro.setVolume(e.target.value / 100); metSave(); });
 { // knob: arrastar para cima/baixo (Shift = mais fino), roda do mouse com o knob em foco e setas (Shift = de 10 em 10)
@@ -1816,6 +1922,117 @@ $("#recWav").addEventListener("click", () => {
 });
 renderRec();
 
+// ------------------------------------------------------------------ looper
+// Usa o relógio de áudio do metrônomo: a 1ª camada começa no próximo compasso do CLICK e as outras
+// entram na volta seguinte do loop, então tudo fica no tempo do clique.
+const looper = new Looper();
+{
+  const o = store.get("looper", {}) || {};
+  looper.bars = LOOP_BARS.includes(o.bars) ? o.bars : 2;
+  looper.vol = Number.isFinite(o.vol) ? Math.max(0, Math.min(1, o.vol)) : 0.9;
+}
+const loopSave = () => store.set("looper", { bars: looper.bars, vol: looper.vol });
+$("#loopBars").innerHTML = LOOP_BARS.map((b) => `<option value="${b}">${b} compasso${b > 1 ? "s" : ""}</option>`).join("");
+$("#loopBars").value = looper.bars;
+$("#loopVol").value = Math.round(looper.vol * 100);
+let loopRaf = 0;
+function renderLoop() {
+  const s = looper.state, n = looper.layers.length;
+  const rec = s === "arming" || s === "recording";
+  $("#loopBox").classList.toggle("on", rec || s === "playing");
+  $("#loopBox").classList.toggle("rec", rec);
+  $("#loopStart").setAttribute("aria-pressed", rec);
+  $("#loopStart").setAttribute("aria-label", rec ? "Looper: cancelar a gravação" : n ? "Looper: gravar outra camada" : "Looper: gravar");
+  $("#loopState").textContent = { idle: "VAZIO", arming: "CONTANDO", recording: n ? "SOBREPONDO" : "GRAVANDO", playing: "TOCANDO", stopped: "PARADO" }[s];
+  $("#loopTime").textContent = `${n} camada${n === 1 ? "" : "s"}`;
+  $("#loopRow1").hidden = $("#loopRow2").hidden = !n;
+  $("#loopPlay").textContent = s === "playing" ? "Parar" : "Tocar";
+  $("#loopPlay").disabled = $("#loopUndo").disabled = $("#loopClear").disabled = rec;
+  $("#loopBars").disabled = n > 0 || rec;
+  $("#loopBars").title = n ? "Apague o loop para mudar o tamanho" : "";
+  if (!rec) $("#loopLevel").style.transform = "scaleX(0)";
+  cancelAnimationFrame(loopRaf);
+  if (s !== "idle" && s !== "stopped") loopRaf = requestAnimationFrame(loopTick);
+  else $("#loopPos").style.transform = "scaleX(0)";
+}
+function loopTick() {
+  const c = looper.ctx;
+  if (c && looper.len) {
+    const L = looper.len / looper.sr, ph = ((((c.currentTime - looper.t0) % L) + L) % L) / L;
+    $("#loopPos").style.transform = `scaleX(${c.currentTime < looper.t0 ? 0 : ph})`;
+  }
+  if (looper.state === "arming") {
+    const left = Math.max(0, (looper.cur?.from ?? 0) - (c?.currentTime ?? 0));
+    $("#loopMsg").textContent = `grava em ${Math.ceil(left * metro.bpm / 60)}…`;
+  }
+  if (looper.state !== "idle" && looper.state !== "stopped") loopRaf = requestAnimationFrame(loopTick);
+}
+// início do próximo compasso do CLICK (com pelo menos 0,25 s de folga), no relógio do áudio do metrônomo
+function nextBar() {
+  const m = METERS[metro.meter], spb = 60 / metro.bpm;
+  let at = metro.next + ((m.beats - (metro.beat % m.beats)) % m.beats) * spb;
+  if (at < metro.ctx.currentTime + 0.25) at += m.beats * spb;
+  return at;
+}
+let loopPending = false; // a preparação (clique, microfone) ainda está em andamento: ignora o 2º toque
+async function loopPress() {
+  if (loopPending) return;
+  if (looper.busy) { looper.cancel(); $("#loopMsg").textContent = "gravação cancelada"; return renderLoop(); }
+  loopPending = true;
+  try {
+    if (!metro.running) await metroToggle();
+    if (!metro.running) return;
+    let id = $("#tunInput").value;
+    if (!id) {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+      id = await fillInputs();
+    }
+    await looper.open(id, metro.ctx);
+    looper.setVolume(looper.vol);
+    const m = METERS[metro.meter], at = nextBar();
+    if (looper.state === "stopped") looper.play(at);
+    const first = !looper.layers.length;
+    looper.record({
+      seconds: loopSeconds(metro.bpm, m.beats, looper.bars), at,
+      onLevel: (pk) => {
+        $("#loopLevel").style.transform = `scaleX(${Math.min(1, pk)})`;
+        if (looper.state === "recording" && $("#loopState").textContent === "CONTANDO") { renderLoop(); $("#loopMsg").textContent = first ? "gravando: toque!" : "gravando por cima…"; }
+      },
+      onDone: () => { $("#loopMsg").textContent = "tocando: pise para pôr outra camada"; renderLoop(); },
+    });
+    if (first) looper.bpm = metro.bpm;
+    $("#loopMsg").textContent = first ? "contando até o próximo compasso…" : "grava na próxima volta…";
+  } catch (e) { looper.cancel(); toast(`Sem acesso ao áudio: ${e.message}`, true); }
+  finally { loopPending = false; }
+  renderLoop();
+}
+$("#loopStart").addEventListener("click", loopPress);
+$("#loopBars").addEventListener("change", (e) => { looper.bars = +e.target.value; loopSave(); });
+$("#loopVol").addEventListener("input", (e) => { looper.setVolume(e.target.value / 100); loopSave(); });
+$("#loopPlay").addEventListener("click", async () => {
+  if (looper.state === "playing") { looper.stop(); $("#loopMsg").textContent = "parado"; }
+  else {
+    if (!metro.running) await metroToggle();
+    if (metro.running) { looper.play(nextBar()); $("#loopMsg").textContent = "volta no próximo compasso"; }
+  }
+  renderLoop();
+});
+$("#loopUndo").addEventListener("click", () => { looper.undo(); $("#loopMsg").textContent = looper.layers.length ? "última camada desfeita" : "loop vazio"; renderLoop(); });
+$("#loopClear").addEventListener("click", () => {
+  looper.clear(); $("#loopMsg").textContent = "pise para gravar no próximo compasso"; renderLoop();
+});
+$("#loopWav").addEventListener("click", () => {
+  const w = looper.wav();
+  if (!w) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([wavFromChannels([w.samples], w.sr)], { type: "audio/wav" }));
+  a.download = "aurora-rig-loop.wav";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+renderLoop();
+
 // ------------------------------------------------------------------ treino com música
 // Toca um arquivo de áudio do computador (nada é enviado) mais lento sem mudar o tom
 // (preservesPitch do navegador) e repete um trecho A–B. Continua tocando nas outras abas, como o metrônomo.
@@ -1953,6 +2170,7 @@ $("#jamFile").addEventListener("change", (e) => {
   jam.el.pause();
   if (jam.url) URL.revokeObjectURL(jam.url);
   jam.url = URL.createObjectURL(f);
+  jam.file = f;
   jam.el.src = jam.url;
   jam.a = jam.b = null;
   $("#jamName").textContent = f.name.replace(/\.[^.]+$/, "");
@@ -1960,6 +2178,47 @@ $("#jamFile").addEventListener("change", (e) => {
   jam.el.addEventListener("error", () => { toast(`O navegador não consegue tocar “${f.name}”. Use MP3, WAV, M4A ou OGG.`, true); jam.url = ""; renderJam(); }, { once: true });
   renderJam();
 });
+// ---- "Quero este som": analisa o trecho e sugere gabinete, EQ e drive para a versão do pedal
+async function jamMatch() {
+  if (!jam.file) return;
+  const M = P.MODELS[state.model], el = jam.el;
+  let x, sr;
+  try {
+    const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+    const buf = await ctx.decodeAudioData(await jam.file.arrayBuffer());
+    sr = buf.sampleRate;
+    const a = jam.a ?? el.currentTime ?? 0, b = jam.b ?? Math.min(buf.duration, a + 30);
+    const i0 = Math.floor(Math.max(0, Math.min(a, buf.duration - 1)) * sr), i1 = Math.max(i0 + 1, Math.floor(Math.min(b, buf.duration) * sr));
+    x = new Float32Array(i1 - i0);
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += d[i0 + i] / buf.numberOfChannels; }
+  } catch (e) { return toast(`Não deu para ler a música: ${e.message}.`, true); }
+  let an;
+  try { an = matchAnalyze(x, sr); } catch (e) { return toast(`Não deu para analisar: ${e.message}.`, true); }
+  // gabinetes que já dá para usar (lidos do pedal); sem nenhum lido, compara com a base
+  const fc = M.factoryCabs || [], all = irStore();
+  const onPedal = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => { const s = irSector(n), p = s ? IR.parseSector(s) : null; return p?.samples && !p.blank ? { cab: n, name: `Gabinete ${n}${all[n]?.lib ? ` · ${CABS.find((c) => c.id === all[n].lib)?.name ?? ""}` : fc[n - 1] ? ` · ${fc[n - 1][1]}` : ""}`, balance: balanceOf(IR.response(p.samples, 48)) } : null; }).filter(Boolean);
+  const base = CABS.filter((c) => c.model === state.model).map((c) => ({ cab: null, id: c.id, name: c.name, balance: balanceOf(IR.response(cabIr(c), 48)) }));
+  const cur = state.edit[state.slot];
+  const sg = matchSuggest(state.model, an, onPedal.length ? onPedal : base, { amps: M.amps, max: P.PARAM_MAX, current: cur });
+  const sgBase = onPedal.length ? matchSuggest(state.model, an, base, { amps: M.amps, max: P.PARAM_MAX, current: cur }) : sg;
+  const next = { ...cur, ...sg.params };
+  next.cabinet = sg.cab ?? cur.cabinet; // gabinete da base ainda não está no pedal: fica o atual
+  const changes = Object.keys(KNOBS).filter((n) => next[n] !== cur[n]).map((n) => `<li><b>${esc(KNOBS[n][3])}</b> ${esc(KNOBS[n][1](cur[n]))} → ${esc(KNOBS[n][1](next[n]))}</li>`).join("");
+  const bar = (label, v) => `<div class="mt-bar"><span>${label}</span><i style="--v:${Math.max(-12, Math.min(12, v)) / 12}"></i><small>${v > 0 ? "+" : ""}${v.toFixed(1)} dB</small></div>`;
+  const [lo, hi, mid] = an.balance;
+  const v = await ask("Quero este som", `
+    <p>Trecho de ${mmss(x.length / sr)}${jam.a !== null && jam.b !== null ? " (o A–B marcado)" : ""}. Som <b>${sg.drive}</b>${state.model === "guitar" ? "" : ""}.</p>
+    <div class="mt-bars">${bar("Graves × médios", lo)}${bar("Agudos × médios", hi)}${bar("Médios na frente", mid)}</div>
+    <p>Gabinete mais parecido${onPedal.length ? " entre os do seu pedal" : " na base"}: <b>${esc(sg.name || "—")}</b>.${onPedal.length && sgBase.name ? ` Na base, o mais parecido é <b>${esc(sgBase.name)}</b> (aba Gabinetes → Gravar em…).` : !onPedal.length ? " Para usar, grave-o num gabinete na aba Gabinetes (ou leia os 8 do pedal para comparar com os seus)." : ""}</p>
+    ${changes ? `<p>No Preset ${state.slot}:</p><ul class="mt-changes">${changes}</ul>` : `<p>O Preset ${state.slot} já está perto disso.</p>`}
+    <p class="hint">É um ponto de partida pelo equilíbrio de graves, médios e agudos e pela compressão do som, não uma cópia. Ajuste de ouvido depois; Desfazer volta tudo.</p>`,
+  null, [{ value: "cancel", label: "Fechar" }, ...(changes ? [{ value: "ok", label: `Aplicar no Preset ${state.slot}`, primary: true }] : [])]);
+  if (v !== "ok") return;
+  undoBreak();
+  applyParams(state.slot, next);
+  toast(`Preset ${state.slot} ajustado para soar perto do trecho. Use Desfazer para voltar.`, { kind: "ok" });
+}
+$("#jamMatch").addEventListener("click", (e) => busy(e.currentTarget, jamMatch));
 $("#jamStart").addEventListener("click", async () => {
   if (!jam.url) return;
   if (jam.el.paused) { try { await jam.el.play(); } catch (e) { toast(`Não tocou: ${e.message}`, true); } }
@@ -2502,10 +2761,79 @@ function bindDist(o, onChange) {
 
 $("#irFile").addEventListener("change", async (e) => {
   const file = e.target.files[0];
-  const cab = irTarget;
-  if (!file || !cab) return;
+  if (!file || !irTarget) return;
   if (file.size > 50 * 1024 * 1024) return toast(`“${file.name}” é grande demais para uma IR (mais de 50 MB).`, true);
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  irImport(irTarget, new Uint8Array(await file.arrayBuffer()), file.name);
+});
+// ---- capturar o próprio gabinete: sweep pelo amplificador, microfone na caixa, deconvolução no computador
+async function irCaptureDialog() {
+  let inputs = [], outputs = [];
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true }); // libera os nomes dos aparelhos
+    s.getTracks().forEach((t) => t.stop());
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    inputs = devs.filter((d) => d.kind === "audioinput" && d.deviceId !== "default" && d.deviceId !== "communications");
+    outputs = devs.filter((d) => d.kind === "audiooutput" && d.deviceId !== "default" && d.deviceId !== "communications");
+  } catch (e) { return toast(`Sem acesso ao microfone: ${e.message}.`, true); }
+  const pedalIn = (d) => /usb-?audio|cube/i.test(d.label);
+  const last = store.get("capture", {}) || {};
+  const cur = state.edit[state.slot].cabinet || 8, all = irStore();
+  const connected = state.client?.connected;
+  const v = await ask("Capturar meu gabinete", `
+    <ol class="cal-steps">
+      <li>Ligue a <b>saída de fone do computador</b> na entrada do amplificador (ou no retorno do loop de efeitos) com o volume <b>baixo</b>, EQ no meio e sem efeitos.</li>
+      <li>Ponha o <b>microfone</b> a 2–5 cm da tela do alto-falante, apontado para onde quer o som (centro = mais brilho).</li>
+      <li>Silêncio na sala. Ao clicar em Capturar, o computador toca uma varredura de ${SWEEP.seconds} s do grave ao agudo.</li>
+    </ol>
+    <label>Microfone<select id="capIn">${inputs.map((d) => `<option value="${esc(d.deviceId)}" ${d.deviceId === last.in ? "selected" : ""}>${esc(d.label || "Entrada")}${pedalIn(d) ? " (é o pedal, não serve)" : ""}</option>`).join("") || `<option value="">Padrão do sistema</option>`}</select></label>
+    <label>Saída para o amplificador<select id="capOut"><option value="">Padrão do sistema</option>${outputs.map((d) => `<option value="${esc(d.deviceId)}" ${d.deviceId === last.out ? "selected" : ""}>${esc(d.label || "Saída")}</option>`).join("")}</select></label>
+    <label class="irdist">Volume da varredura <span class="irdist-row"><input type="range" id="capLvl" min="5" max="90" value="${last.lvl ?? 35}"><output id="capLvlOut">${last.lvl ?? 35}%</output></span></label>
+    ${connected ? `<fieldset class="irops"><legend>Gravar no gabinete</legend><div class="cabpick" role="radiogroup" aria-label="Gabinete de destino">
+      ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<label><input type="radio" name="capdest" value="${n}" ${n === cur ? "checked" : ""}><span><b>${n}</b><small>${esc(all[n]?.name && all[n].original !== all[n].current ? all[n].name : all[n] ? "de fábrica" : "não lido")}</small></span></label>`).join("")}
+    </div></fieldset>` : `<p class="hint">Sem o pedal conectado, a captura vira um arquivo WAV para gravar depois.</p>`}
+    <p class="hint">Proteja os ouvidos: a varredura passa por todas as frequências. Comece baixo e suba se a captura sair fraca.</p>`,
+  null, [{ value: "cancel", label: "Cancelar" }, { value: "ok", label: "Capturar", primary: true }]);
+  $("#capLvl")?.addEventListener("input", (e) => { $("#capLvlOut").textContent = `${e.target.value}%`; });
+  if (pedalIn(inputs.find((d) => d.deviceId === $("#capIn")?.value) || {}) ) {
+    const alt = inputs.find((d) => !pedalIn(d));
+    if (alt) $("#capIn").value = alt.deviceId;
+  }
+  if ((await v) !== "ok") return;
+  const cfg = { in: $("#capIn").value, out: $("#capOut").value, lvl: +$("#capLvl").value };
+  const dest = +($("#dlg input[name=capdest]:checked")?.value || 0);
+  store.set("capture", cfg);
+  toast("Capturando: silêncio por 5 segundos…");
+  let res;
+  try {
+    const got = await captureSweep({ deviceId: cfg.in, sinkId: cfg.out, level: cfg.lvl / 100 });
+    res = deconvolve(got.rec, got.sweep, got.sr);
+    res.sr = got.sr;
+  } catch (e) { return toast(`A captura não deu certo: ${e.message}.`, true); }
+  hideToast();
+  const weak = res.snrDb < 25 || res.clipped;
+  if (weak) {
+    const again = await ask("Captura com problema", `<p>${res.clipped ? "O microfone <b>saturou</b> (som alto demais): baixe o volume da varredura ou do amplificador." : `O som chegou <b>fraco</b> (${Math.round(res.snrDb)} dB acima do ruído; o bom é passar de 30): suba o volume da varredura ou aproxime o microfone.`}</p>`,
+      null, [{ value: "cancel", label: "Cancelar" }, { value: "use", label: "Usar assim mesmo" }, { value: "again", label: "Tentar de novo", primary: true }]);
+    if (again === "again") return irCaptureDialog();
+    if (again !== "use") return;
+  }
+  const bytes = IR.encodeWav(res.ir, res.sr);
+  const name = `Meu gabinete ${new Date().toLocaleDateString("pt-BR")}`;
+  if (!connected || !dest || !irReady()) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    a.download = `aurora-rig-captura-${new Date().toISOString().slice(0, 10)}.wav`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return toast(`Captura salva em WAV (${Math.round(res.snrDb)} dB acima do ruído). Conecte o pedal e use “Trocar” num gabinete para gravar.`, { kind: "ok" });
+  }
+  if (!irConnected()) return;
+  irImport(dest, bytes, name);
+}
+$("#irCapture").addEventListener("click", irCaptureDialog);
+
+// Trocar um gabinete por uma IR em WAV (arquivo do usuário ou captura): curva, preparo, ouvir e gravar.
+async function irImport(cab, bytes, fileName) {
   const old = irSector(cab);
   const o = { channel: "mix", trimSilence: true, minPhase: false, dist: distOf(old), pos: 50, room: 0 };
   const build = () => IR.prepareIr(IR.decodeWav(bytes, { channel: o.channel }), { trimSilence: o.trimSilence, minPhase: o.minPhase });
@@ -2513,8 +2841,8 @@ $("#irFile").addEventListener("change", async (e) => {
   try {
     prep = build();
     if (prep.cut && prep.keptLinear < 95) { o.minPhase = true; prep = build(); } // IR longa: fase mínima concentra o som nos 10,7 ms
-  } catch (err) { toast(`Não deu para usar “${file.name}”: ${err.message}.`, true); return; }
-  const name = file.name.replace(/\.wav$/i, "");
+  } catch (err) { toast(`Não deu para usar “${fileName}”: ${err.message}.`, true); return; }
+  const name = fileName.replace(/\.wav$/i, "");
   const num = (v, d = 1) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
   const notesOf = (p) => [
     `${num(p.sampleRate / 1000)} kHz · ${p.channels === 1 ? "mono" : `${p.channels} canais`} · ${num(p.lengthMs)} ms${p.sampleRate !== IR.IR_SR ? " · reamostrada para 48 kHz" : ""}`,
@@ -2575,7 +2903,7 @@ $("#irFile").addEventListener("change", async (e) => {
     if (auditioned) { try { await reloadCabinet(); } catch { /* o próximo giro do IR CAB recarrega */ } }
     return;
   }
-});
+}
 
 // ------------------------------------------------------------------ pedaleira virtual
 // Um pedal da prateleira por função, na ordem do sinal, mais o gabinete. Cada função "é dona" de
@@ -2959,9 +3287,10 @@ function stageAll() {
 }
 // Limpa o que veio do armazenamento ou de arquivo: id só com letras/números (vai para atributos e seletores),
 // sem ids repetidos, e "" em próxima/anterior quer dizer "sem tecla" (só ausente vira o padrão).
-function cleanStage(s, model = state.model) {
+// Desde a 1.8 o Palco é um repertório: cada música tem as suas cenas, o andamento, o compasso e o tom.
+function cleanScenes(list, model) {
   const seen = new Set();
-  const scenes = (Array.isArray(s?.scenes) ? s.scenes : [])
+  return list
     .filter((x) => x && typeof x.name === "string" && x.params && typeof x.params === "object")
     .slice(0, STAGE_MAX)
     .map((x, i) => {
@@ -2970,13 +3299,19 @@ function cleanStage(s, model = state.model) {
       seen.add(id);
       return { id, name: x.name.slice(0, 40), params: P.clampParamsFor(x.params, model), key: keyOk(x.key || "") ? normCode(x.key) : "", midi: sigOk(x.midi) ? x.midi : "", genre: typeof x.genre === "string" ? x.genre.slice(0, 30) : "" };
     });
-  const k = (v, d) => (v === "" ? "" : keyOk(v || "") ? v : d);
-  return { scenes, next: k(s?.next, "PageDown"), prev: k(s?.prev, "PageUp") };
 }
-function stageGet() { return cleanStage(stageAll()[state.model] || {}); }
+const cleanStage = (s, model = state.model) => normalizeStage(s, (l) => cleanScenes(l, model), keyOk);
+// st.scenes e st.song são a música atual (o mesmo objeto que está em st.songs)
+function stageGet() {
+  const st = cleanStage(stageAll()[state.model] || {});
+  st.song = st.songs.find((x) => x.id === st.cur);
+  st.scenes = st.song.scenes;
+  return st;
+}
 function stageSet(st) {
+  if (st.song) st.song.scenes = st.scenes;
   const all = stageAll();
-  all[state.model] = st;
+  all[state.model] = { songs: st.songs, cur: st.cur, next: st.next, prev: st.prev, songNext: st.songNext, songPrev: st.songPrev };
   store.set("stage", all);
 }
 let stageActive = ""; // id da última cena enviada
@@ -2984,13 +3319,13 @@ let stageEditing = false;
 let stageSel = ""; // chave escolhida no modo de edição
 
 function freeKey(st) {
-  const used = new Set([...st.scenes.map((x) => x.key), st.next, st.prev]);
+  const used = new Set([...st.scenes.map((x) => x.key), st.next, st.prev, st.songNext, st.songPrev]);
   return DEFAULT_KEYS.find((k) => !used.has(k)) || "";
 }
 function stageAddScenes(list) {
   const st = stageGet();
   const room = STAGE_MAX - st.scenes.length;
-  if (room <= 0) { toast(`O palco já tem ${STAGE_MAX} cenas. Remova uma para pôr outra.`, true); return 0; }
+  if (room <= 0) { toast(`“${st.song.name}” já tem ${STAGE_MAX} cenas. Remova uma para pôr outra.`, true); return 0; }
   for (const x of list.slice(0, room)) {
     st.scenes.push({ id: Math.random().toString(36).slice(2), name: x.name, params: P.clampParams(x.params), key: freeKey(st), genre: x.genre || "" });
   }
@@ -3024,10 +3359,90 @@ function stageStep(dir) {
   stageApply(next.id);
 }
 
+// ---- repertório: trocar de música leva o CLICK ao andamento dela, o PAD ao tom dela e toca a cena 1
+function songGo(id) {
+  const st = stageGet(), x = st.songs.find((s) => s.id === id);
+  if (!x) return;
+  st.cur = id; st.song = x; st.scenes = x.scenes;
+  stageSet(st);
+  stageActive = ""; stageSel = "";
+  if (x.meter && x.meter !== metro.meter) { metro.meter = x.meter; metro.beat = 0; metSave(); renderMetro(); loopTempoChanged(); }
+  if (x.bpm) setBpm(x.bpm);
+  if (x.key !== null && x.key !== pad.o.key) { if (pad.playing) padPlay(x.key); else { pad.o.key = x.key; padSave(); renderPad(); } }
+  if (x.scenes.length && !stageEditing) stageApply(x.scenes[0].id); else renderStage();
+}
+function songStepGo(dir) {
+  const st = stageGet(), n = songStep(st.songs, st.cur, dir);
+  if (n && n.id !== st.cur) songGo(n.id);
+}
+async function songDialog(edit) {
+  const st = stageGet(), x = edit ? st.song : null, i = x ? st.songs.indexOf(x) : -1;
+  if (!x && st.songs.length >= SONG_MAX) return toast(`O repertório já tem ${SONG_MAX} músicas. Remova uma para pôr outra.`, true);
+  const keyOpts = `<option value="">Não muda</option>` + PAD.KEY_NAMES.map((k, j) => `<option value="${j}" ${x?.key === j ? "selected" : ""}>${k} (${PAD.KEYS[j]})</option>`).join("");
+  const meterOpts = `<option value="">Não muda</option>` + Object.keys(METERS).map((m) => `<option ${x?.meter === m ? "selected" : ""}>${m}</option>`).join("");
+  const v = await ask(x ? "Editar música" : "Nova música", `
+    <label>Nome<input type="text" id="sgName" maxlength="50" value="${esc(x?.name || "")}" placeholder="ex.: Oceans, Hino 15, Abertura"></label>
+    <div class="row3">
+      <label>Andamento<span class="suffix"><input type="number" id="sgBpm" min="30" max="250" value="${x?.bpm ?? ""}" placeholder="—"><span>BPM</span></span></label>
+      <label>Compasso<select id="sgMeter">${meterOpts}</select></label>
+      <label>Tom do pad<select id="sgKey">${keyOpts}</select></label>
+    </div>
+    ${x ? (st.songs.length > 1 ? `<label>Posição no repertório<select id="sgPos">${st.songs.map((_, j) => `<option value="${j}" ${j === i ? "selected" : ""}>${j + 1}ª</option>`).join("")}</select></label>` : "")
+      : `<label class="chk"><input type="checkbox" id="sgCopy"> Começar com as cenas de “${esc(st.song.name)}”</label>`}
+    <p class="hint">Ao entrar na música, o CLICK vai para o andamento e o compasso dela, o PAD para o tom dela e a cena 1 toca no pedal. Campo em branco não muda nada.</p>`,
+  null, [{ value: "cancel", label: "Cancelar" }, ...(x && st.songs.length > 1 ? [{ value: "del", label: "Remover música" }] : []), { value: "ok", label: x ? "Salvar" : "Criar música", primary: true }]);
+  if (v === "del") {
+    const s2 = stageGet(), j = s2.songs.findIndex((s) => s.id === x.id), gone = s2.songs[j];
+    s2.songs.splice(j, 1);
+    s2.cur = s2.songs[Math.min(j, s2.songs.length - 1)].id; s2.song = null;
+    stageSet(s2); stageActive = ""; renderStage();
+    toast(`“${gone.name}” saiu do repertório.`, { action: { label: "Desfazer", run: () => { const s3 = stageGet(); s3.songs.splice(j, 0, gone); s3.cur = gone.id; s3.song = null; stageSet(s3); renderStage(); } } });
+    return;
+  }
+  if (v !== "ok") return;
+  const num = +$("#sgBpm").value;
+  const data = {
+    name: $("#sgName").value.trim() || x?.name || `Música ${st.songs.length + 1}`,
+    bpm: $("#sgBpm").value && Number.isFinite(num) ? Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(num))) : null,
+    meter: $("#sgMeter").value || null,
+    key: $("#sgKey").value === "" ? null : +$("#sgKey").value,
+  };
+  const s2 = stageGet();
+  if (x) {
+    const j = s2.songs.findIndex((s) => s.id === x.id);
+    Object.assign(s2.songs[j], data);
+    const to = $("#sgPos") ? +$("#sgPos").value : j;
+    if (to !== j) { const [m] = s2.songs.splice(j, 1); s2.songs.splice(to, 0, m); }
+    stageSet(s2);
+    songGo(x.id);
+  } else {
+    const id = "s" + Math.random().toString(36).slice(2, 10);
+    const scenes = $("#sgCopy")?.checked ? s2.scenes.map((c) => ({ ...c, id: Math.random().toString(36).slice(2), params: { ...c.params } })) : [];
+    s2.songs.splice(s2.songs.indexOf(s2.song) + 1, 0, { id, ...data, scenes });
+    s2.song = null;
+    stageSet(s2);
+    songGo(id);
+    toast(`“${data.name}” entrou no repertório${scenes.length ? ` com ${scenes.length} cena(s)` : ""}. ${scenes.length ? "" : "Adicione as cenas dela."}`, { kind: "ok" });
+  }
+}
+function renderSongBar(st) {
+  const sel = $("#songSel");
+  sel.innerHTML = st.songs.map((x, i) => `<option value="${x.id}">${i + 1}. ${esc(x.name)}</option>`).join("");
+  sel.value = st.cur;
+  $("#songInfo").textContent = songInfo(st.song, PAD.KEY_NAMES) || "sem andamento nem tom";
+  $("#songPrev").disabled = $("#songNext").disabled = st.songs.length < 2;
+  $("#songPrev").title = `Música anterior${st.songPrev ? ` (${keyName(st.songPrev)})` : ""}`;
+  $("#songNext").title = `Próxima música${st.songNext ? ` (${keyName(st.songNext)})` : ""}`;
+  $("#stageSongPrevBtn").hidden = $("#stageSongNextBtn").hidden = !stageEditing;
+  $("#stageSongPrevKey").textContent = keyName(st.songPrev) || "sem tecla";
+  $("#stageSongNextKey").textContent = keyName(st.songNext) || "sem tecla";
+}
+
 function renderStage() {
   const box = $("#stage");
   if (!box) return;
   const st = stageGet(), M = P.MODELS[state.model];
+  renderSongBar(st);
   $$("#stageSlot button").forEach((b) => { b.setAttribute("aria-checked", b.dataset.slot === state.slot); b.tabIndex = b.dataset.slot === state.slot ? 0 : -1; });
   $("#stageEdit").setAttribute("aria-pressed", stageEditing);
   $("#stageEdit").textContent = stageEditing ? "Pronto" : "Editar cenas";
@@ -3040,14 +3455,15 @@ function renderStage() {
   const ai = active ? st.scenes.indexOf(active) : -1;
   const amp = (x) => M.amps[x.params.type]?.[0] ?? "";
   // visor: preset do pedal, número da cena, nome grande e o amp
-  $("#stageNow").innerHTML = `<span class="lcd-top"><span>PRESET ${state.slot}</span><span>${active ? `CENA ${ai + 1}/${st.scenes.length}` : st.scenes.length ? `${st.scenes.length} CENAS` : "SEM CENAS"}</span></span>
+  const si2 = st.songs.indexOf(st.song);
+  $("#stageNow").innerHTML = `<span class="lcd-top"><span class="lcd-song">${st.songs.length > 1 ? `${si2 + 1}/${st.songs.length} · ` : ""}${esc(st.song.name)}</span><span>PRESET ${state.slot} · ${active ? `CENA ${ai + 1}/${st.scenes.length}` : st.scenes.length ? `${st.scenes.length} CENAS` : "SEM CENAS"}</span></span>
     <b class="lcd-name">${active ? esc(active.name) : st.scenes.length ? "Escolha uma cena" : "Monte o seu palco"}</b>
     <span class="lcd-sub">${active ? esc([amp(active), active.genre].filter(Boolean).join(" · ")) + (live ? "" : " · alterado depois de escolher") : stageEditing ? "editando: pise numa chave para escolher" : "&nbsp;"}</span>`;
   $("#stageDeck").classList.toggle("editing", stageEditing);
   if (!st.scenes.length) {
     $("#stageTools").hidden = true;
     box.innerHTML = `<div class="stage-empty">
-      <p>Cada chave desta pedaleira é uma cena: um timbre guardado no app para trocar na hora, pela tela ou pelo teclado.</p>
+      <p>Cada chave desta pedaleira é uma cena de “${esc(st.song.name)}”: um timbre guardado no app para trocar na hora, pela tela, pelo teclado ou pelo pé.</p>
       <div class="actions"><button class="btn primary" data-stage="fromBank">Usar A, B e C como cenas 1, 2 e 3</button><button class="btn" data-stage="add">Escolher da biblioteca…</button></div></div>`;
     return;
   }
@@ -3113,6 +3529,8 @@ function assignKey(st, code, setter) {
     st.scenes.forEach((s) => { if (s.key === code) { s.key = ""; taken = `“${s.name}”`; } });
     if (st.next === code) { st.next = ""; taken = "Próxima cena"; }
     if (st.prev === code) { st.prev = ""; taken = "Cena anterior"; }
+    if (st.songNext === code) { st.songNext = ""; taken = "Próxima música"; }
+    if (st.songPrev === code) { st.songPrev = ""; taken = "Música anterior"; }
   }
   setter(code);
   stageSet(st);
@@ -3208,8 +3626,10 @@ const foot = new FootCtl((m) => {
   if (!r) return;
   if (r.act === "scene") { stageApply(r.id); pressFx(r.id); }
   else if (r.act === "next" || r.act === "prev") { stageStep(r.act === "next" ? 1 : -1); pressFx(stageActive); }
+  else if (r.act === "songNext" || r.act === "songPrev") { songStepGo(r.act === "songNext" ? 1 : -1); pressFx(stageActive); }
   else if (r.act === "click") metroToggle();
   else if (r.act === "pad") padToggle();
+  else if (r.act === "loop") loopPress();
 });
 function renderFoot() {
   const cfg = footCfg(), live = !!cfg.port && foot.live;
@@ -3240,7 +3660,7 @@ function fillFootPorts() {
   sel.innerHTML = `<option value="">Nenhuma</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}${list.some((p) => p.name === n && p.on) ? "" : " (desligada)"}</option>`).join("");
   sel.value = cfg.port;
 }
-const FOOT_LABELS = { next: "Próxima cena", prev: "Cena anterior", click: "CLICK (metrônomo)", pad: "PAD" };
+const FOOT_LABELS = { next: "Próxima cena", prev: "Cena anterior", songNext: "Próxima música", songPrev: "Música anterior", click: "CLICK (metrônomo)", pad: "PAD", loop: "LOOP (gravar/tocar)" };
 async function footDialog() {
   try { await foot.init(); } catch (e) { return toast(`Sem acesso ao MIDI: ${e.message}.`, true); }
   const rows = () => FOOT_ACTIONS.map((a) => { const s = footCfg().map[a]; return `<span>${FOOT_LABELS[a]}</span><span class="sig${s ? " set" : ""}" data-sig="${a}">${s ? esc(sigName(s)) : "sem chave"}</span><span><button type="button" class="btn small" data-foot-learn="${a}">Aprender</button>${s ? ` <button type="button" class="btn small ghost" data-foot-clear="${a}" aria-label="Tirar a chave de ${FOOT_LABELS[a]}">Tirar</button>` : ""}</span>`; }).join("");
@@ -3334,6 +3754,13 @@ $("#stageSlot").addEventListener("click", (e) => {
 radioKeys($("#stageSlot"));
 $("#stageNextBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Próxima cena", st.next); if (c !== null) assignKey(st, c, (k) => (st.next = k)); });
 $("#stagePrevBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Cena anterior", st.prev); if (c !== null) assignKey(st, c, (k) => (st.prev = k)); });
+$("#stageSongNextBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Próxima música", st.songNext); if (c !== null) assignKey(st, c, (k) => (st.songNext = k)); });
+$("#stageSongPrevBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Música anterior", st.songPrev); if (c !== null) assignKey(st, c, (k) => (st.songPrev = k)); });
+$("#songSel").addEventListener("change", (e) => songGo(e.target.value));
+$("#songPrev").addEventListener("click", () => songStepGo(-1));
+$("#songNext").addEventListener("click", () => songStepGo(1));
+$("#songEdit").addEventListener("click", () => songDialog(true));
+$("#songNew").addEventListener("click", () => songDialog(false));
 
 // Atalhos do palco: valem com a aba Palco aberta (nas outras abas 1, 2 e 3 continuam escolhendo o preset).
 document.addEventListener("keydown", (e) => {
@@ -3344,6 +3771,7 @@ document.addEventListener("keydown", (e) => {
   if (!code) return;
   if (/^(Space|Arrow\w+|Home|End)$/.test(code) && document.activeElement?.closest?.("button, a, label, [role=tab], [role=radio], [role=menuitem]")) return;
   if (code && (code === st.next || code === st.prev)) { e.preventDefault(); e.stopImmediatePropagation(); stageStep(code === st.next ? 1 : -1); pressFx(stageActive); return; }
+  if (code && (code === st.songNext || code === st.songPrev)) { e.preventDefault(); e.stopImmediatePropagation(); songStepGo(code === st.songNext ? 1 : -1); pressFx(stageActive); return; }
   const x = st.scenes.find((s) => s.key === code);
   if (x) {
     e.preventDefault(); e.stopImmediatePropagation();
@@ -3457,6 +3885,31 @@ moveTabInk();
 requestAnimationFrame(() => $(".tabs").classList.add("ink-ready"));
 // Com o lançador Go: avisa que a janela segue aberta (ele encerra quando ela fecha).
 if (location.hostname === "127.0.0.1") setInterval(() => fetch("/ping").catch(() => {}), 4000);
+// Versão publicada (GitHub Pages, Android): instalável e abre sem internet. O app instalado no computador não usa.
+if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Aviso de versão nova: uma consulta por dia ao GitHub, só no app instalado (a página publicada já é a nova).
+// "Agora não" cala o aviso daquela versão; a próxima avisa de novo.
+const openPage = (url) => (window.abrirPagina ? window.abrirPagina(url) : window.open(url, "_blank", "noopener"));
+function showUpdate(r) {
+  toast(`Saiu a versão ${r.version} do Aurora RIG (a sua é a ${VERSION}).`, { kind: "ok", action: { label: "Ver e baixar", run: () => openPage(r.url) } });
+  const u = store.get("update", {});
+  store.set("update", { ...u, shown: r.version });
+}
+async function updateCheck(force = false) {
+  const u = store.get("update", {}) || {};
+  if (!force && Date.now() - (u.at || 0) < CHECK_EVERY) {
+    if (u.found && newer(u.found.version, VERSION) && u.shown !== u.found.version) showUpdate(u.found);
+    return;
+  }
+  const r = await checkLatest(VERSION);
+  if (!r) { if (force) toast("O GitHub não respondeu. Confira a internet e tente de novo.", true); return; }
+  const found = r.version ? r : null;
+  store.set("update", { ...u, at: Date.now(), found });
+  if (found && (force || u.shown !== found.version)) showUpdate(found);
+  else if (force && !found) toast(`Você já está na versão mais nova (${VERSION}).`, { kind: "ok" });
+}
+$("#logUpdate").addEventListener("click", (e) => busy(e.currentTarget, () => updateCheck(true)));
+if (location.protocol !== "https:" && navigator.onLine !== false) setTimeout(() => updateCheck(false), 4000);
 // Tela de abertura: fica pelo menos ~0,9 s (dá para ler o nome) e sai com fade.
 {
   const sp = $("#splash");
