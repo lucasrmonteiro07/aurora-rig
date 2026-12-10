@@ -83,7 +83,11 @@ func servidor() http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")
 		if r.URL.Path == "/ping" {
-			ultimoPing.Store(time.Now().UnixNano())
+			// só a própria página mantém o app vivo (um <img src=…/ping> de outro site não conta);
+			// a outra cópia do app, que não manda Sec-Fetch-Site, só quer o cabeçalho abaixo
+			if s := r.Header.Get("Sec-Fetch-Site"); s == "" || s == "same-origin" {
+				ultimoPing.Store(time.Now().UnixNano())
+			}
 			h.Set("X-Aurora-Rig", "1") // outra cópia do app reconhece que a porta é nossa
 			w.WriteHeader(http.StatusNoContent)
 			return

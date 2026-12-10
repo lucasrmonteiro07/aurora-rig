@@ -75,8 +75,8 @@ export function buildSector(samples, { presence = [0, 0, 0, 0], volume = 0.5, ta
 export function livePayload(samples, volume = 0.5) {
   const out = new Uint8Array(IR_LIVE_PAYLOAD);
   const v = new DataView(out.buffer);
-  v.setFloat32(0, volume, true);
-  for (let i = 0; i < IR_SAMPLES; i++) v.setFloat32(4 + i * 4, samples[i] ?? 0, true);
+  v.setFloat32(0, volume > 0 && volume <= 1 ? volume : 0.5, true);
+  for (let i = 0; i < IR_SAMPLES; i++) { const s = samples[i]; v.setFloat32(4 + i * 4, Number.isFinite(s) ? Math.max(-4, Math.min(4, s)) : 0, true); } // mesmas faixas do setor
   return out;
 }
 
@@ -189,7 +189,7 @@ export function minimumPhase(x) {
   fft(re, im);
   for (let k = 0; k < n; k++) { const m = Math.exp(re[k]); [re[k], im[k]] = [m * Math.cos(im[k]), m * Math.sin(im[k])]; }
   fft(re, im, true);
-  const out = new Float32Array(x.length);
+  const out = new Float32Array(Math.min(x.length, n)); // a FFT vai até 2^17 pontos: além disso seria NaN
   for (let i = 0; i < out.length; i++) out[i] = re[i];
   return out;
 }
@@ -235,6 +235,9 @@ export function prepareIr(decoded, { normalize = true, trimSilence = true, minPh
     i0 = Math.max(0, i0 - 2);
     if (i0 > 0 && i0 < x.length) { x = x.subarray(i0); trimmedMs = (i0 / decoded.sampleRate) * 1000; }
   }
+  // só os primeiros 3 s importam (512 pontos, ou ~2,7 s com fase mínima): um WAV longo não trava a janela
+  const maxIn = Math.ceil(decoded.sampleRate * 3) + 64;
+  if (x.length > maxIn) x = x.subarray(0, maxIn);
   let y = resample(x, decoded.sampleRate);
   // energia que ficaria nos 512 pontos sem fase mínima (para comparar)
   const energy = (a, n = a.length) => { let e = 0; for (let i = 0; i < Math.min(n, a.length); i++) e += a[i] * a[i]; return e; };

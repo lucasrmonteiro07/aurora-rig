@@ -80,9 +80,10 @@ $("#toast").addEventListener("pointerleave", () => (toastTimer = setTimeout(hide
 
 // Diálogo com animação de saída mais curta que a de entrada.
 // buttons: [{ value, label, primary }] — o padrão é Cancelar + Confirmar.
-let askSeq = 0;
+let askSeq = 0, askCancel = null;
 function ask(title, html, okText = "Confirmar", buttons) {
   const d = $("#dlg");
+  askCancel?.(); // outro pedido ainda aberto conta como Cancelar; sem isso a promessa dele nunca termina (e trava a fila do pedal)
   const seq = ++askSeq;
   $("#dlgTitle").textContent = title;
   $("#dlgBody").innerHTML = html;
@@ -90,10 +91,16 @@ function ask(title, html, okText = "Confirmar", buttons) {
   $("menu", d).innerHTML = list.map((b) => `<button value="${b.value}" class="btn${b.primary ? " primary" : ""}">${esc(b.label)}</button>`).join("");
   d.returnValue = "";
   d.classList.remove("closing");
-  d.showModal();
+  if (!d.open) d.showModal();
   ($("input:checked", d) || $("input", d) || $("menu .primary", d))?.focus();
   return new Promise((resolve) => {
+    let done = false;
+    const cancelMe = () => { done = true; resolve(buttons ? "cancel" : null); };
+    askCancel = cancelMe;
     const finish = (value) => {
+      if (done) return;
+      done = true;
+      if (askCancel === cancelMe) askCancel = null;
       d.classList.add("closing");
       // só fecha se nenhum outro diálogo foi aberto nesse meio-tempo
       setTimeout(() => { if (seq === askSeq) { d.close(value); d.classList.remove("closing"); } }, 130);
@@ -218,6 +225,7 @@ function connect(sim = false, auto = false) {
 async function doConnect(sim, auto = false) {
   try {
     setConn("busy");
+    if (state.client?.access) state.client.access.onstatechange = null; // o cliente anterior para de reagir às portas
     state.client = sim ? new SimClient() : new CubeClient();
     attach(state.client);
     const ports = await state.client.init();
@@ -479,7 +487,8 @@ function parseKnob(name, text) {
   };
   if (kind === "amp") { // nome (ou parte dele) ou posição 1–9 na lista
     const amps = P.MODELS[state.model].amps;
-    const byName = amps.findIndex(([n]) => n.toLowerCase().includes(t));
+    const exact = amps.findIndex(([n]) => n.toLowerCase() === t); // "two stone coral od" também contém "wo stone coral od"
+    const byName = exact >= 0 ? exact : amps.findIndex(([n]) => n.toLowerCase().includes(t));
     if (byName >= 0 && !/^\d+$/.test(t)) return { value: byName };
     const n = num(t);
     if (Number.isNaN(n) || n < 1 || n > amps.length) return { error: `Nome do amp ou número de 1 a ${amps.length}.` };
@@ -586,6 +595,9 @@ function makeKnob(name) {
     if (refocus) valBtn.focus();
   };
   const commit = (refocus) => {
+    // Campo sem mudança: só fecha. O % arredondado não volta ao mesmo valor bruto (2/127 → "2" → 3),
+    // então reenviar mudaria o som e marcaria o preset como editado sem o usuário ter mexido.
+    if (input.value.trim() === editText(name, state.edit[state.slot][name])) { err.textContent = ""; closeEdit(refocus); return true; }
     const r = parseKnob(name, input.value);
     if (r.error) { // erro perto do campo, com o que fazer
       input.setAttribute("aria-invalid", "true");
@@ -819,7 +831,8 @@ const KIND_USE = {
 };
 let shelfKind = store.get("shelfKind", "all");
 // Favoritos (estrela) dos pedais e da Biblioteca, guardados no app; busca sem ligar para acento ou maiúscula.
-const favs = { shelf: new Set(store.get("favShelf", [])), lib: new Set(store.get("favLib", [])) };
+const arr = (v) => (Array.isArray(v) ? v : []); // valor corrompido no armazenamento não impede o app de abrir
+const favs = { shelf: new Set(arr(store.get("favShelf", []))), lib: new Set(arr(store.get("favLib", []))) };
 const favSave = () => { store.set("favShelf", [...favs.shelf]); store.set("favLib", [...favs.lib]); };
 const fold = (t) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -992,8 +1005,13 @@ $("#model").addEventListener("click", (e) => {
   if (offline) {
     const saved = store.get("editBy", {})?.[state.model];
     if (okBank(saved)) state.edit = JSON.parse(JSON.stringify(saved)); // os presets que esta versão tinha
-    P.SLOTS.forEach((sl) => (state.edit[sl] = P.clampParams(state.edit[sl])));
+  }
+  state.bank = null; // o que foi lido era da outra versão: não serve de referência ("editado", Reverter)
+  P.SLOTS.forEach((sl) => (state.edit[sl] = P.clampParams(state.edit[sl]))); // conectado (ex.: simulação) também fica na faixa
+  if (offline) {
     persistEdit();
+    // Ao reconhecer o pedal, as edições guardadas desta versão ainda não estão nele: a leitura pergunta antes de trocar.
+    if (modelSwitchAsOffline && okBank(store.get("editBy", {})?.[state.model])) store.set("offlineEdits", true);
   }
   undo.quiet = false;
   undoReset();
@@ -1383,7 +1401,7 @@ async function fullBackup() {
     const cabs = {};
     if (withIr) for (let cab = 1; cab <= 8; cab++) {
       const sec = await irRead(cab, ui, 0.06 + ((cab - 1) / 8) * 0.94, 0.94 / 8);
-      const v = irStore()[cab];
+      const v = irStore()[cab] || {}; // o registro pode não ter sido gravado (armazenamento cheio)
       cabs[cab] = { original: v.original, originalAt: v.originalAt, current: IR.toB64(sec), name: v.name };
     }
     download(`aurora-rig-backup-completo-${new Date().toISOString().slice(0, 10)}.json`, {
@@ -1620,7 +1638,9 @@ $("#tunStart").addEventListener("click", async () => {
     if (!had && cur) await tuner.start(cur);
   } catch (e) { tuner.stop(); setTunerOn(false); toast(`Sem acesso ao áudio: ${e.message}`, true); }
 });
-$("#tunInput").addEventListener("change", () => { if (tuner.stream) tuner.start($("#tunInput").value); });
+$("#tunInput").addEventListener("change", () => {
+  if (tuner.stream) tuner.start($("#tunInput").value).catch((e) => { tuner.stop(); setTunerOn(false); toast(`Sem acesso ao áudio: ${e.message}`, true); });
+});
 
 // ------------------------------------------------------------------ metrônomo
 // Toca pela saída de áudio do computador e continua ligado em qualquer aba. Liga pela chave do pedal na aba
@@ -1876,8 +1896,11 @@ async function recStop(save = true) {
   } catch (e) { recorder.abort(); $("#recMsg").textContent = "não deu para guardar"; toast(`O take não foi guardado: ${e.message}.`, true); }
   renderRec(); recTick();
 }
+let recPending = false; // o microfone ainda está sendo aberto: o 2º toque não abre outro
 $("#recStart").addEventListener("click", async () => {
   if (recorder.recording) return recStop(true);
+  if (recPending) return;
+  recPending = true;
   try {
     recorder.stopPlay();
     let id = $("#tunInput").value;
@@ -1890,6 +1913,7 @@ $("#recStart").addEventListener("click", async () => {
     $("#recMsg").textContent = `gravando o take ${recSlot}: toque e pise de novo para parar`;
     renderRec(); recRun();
   } catch (e) { recorder.abort(); renderRec(); toast(`Sem acesso ao áudio: ${e.message}`, true); }
+  finally { recPending = false; }
 });
 $$("[data-rec-slot]").forEach((b) => b.addEventListener("click", () => { if (recorder.recording) return; recSlot = b.dataset.recSlot; renderRec(); }));
 $("#recPlay").addEventListener("click", async () => {
@@ -1977,9 +2001,20 @@ function nextBar() {
   return at;
 }
 let loopPending = false; // a preparação (clique, microfone) ainda está em andamento: ignora o 2º toque
+// O loop só toca no andamento e no compasso em que foi gravado; senão oferece voltar a eles.
+function loopTempoOk() {
+  if (!looper.layers.length || (looper.bpm === metro.bpm && (looper.meter ?? metro.meter) === metro.meter)) return true;
+  const bpm = looper.bpm, meter = looper.meter ?? metro.meter;
+  toast(`O loop foi gravado em ${bpm} BPM, ${meter}. Volte o CLICK a esse andamento ou apague o loop.`, { action: { label: `Voltar a ${bpm} BPM`, run: () => {
+    if (meter !== metro.meter) { metro.meter = meter; metro.beat = 0; $("#metMeter").value = meter; metSave(); renderMetro(); }
+    setBpm(bpm);
+  } } });
+  return false;
+}
 async function loopPress() {
   if (loopPending) return;
   if (looper.busy) { looper.cancel(); $("#loopMsg").textContent = "gravação cancelada"; return renderLoop(); }
+  if (!loopTempoOk()) return;
   loopPending = true;
   try {
     if (!metro.running) await metroToggle();
@@ -2003,7 +2038,7 @@ async function loopPress() {
       },
       onDone: () => { $("#loopMsg").textContent = "tocando: pise para pôr outra camada"; renderLoop(); },
     });
-    if (first) looper.bpm = metro.bpm;
+    if (first) { looper.bpm = metro.bpm; looper.meter = metro.meter; }
     $("#loopMsg").textContent = first ? "contando até o próximo compasso…" : "grava na próxima volta…";
   } catch (e) { looper.cancel(); toast(`Sem acesso ao áudio: ${e.message}`, true); }
   finally { loopPending = false; }
@@ -2014,7 +2049,7 @@ $("#loopBars").addEventListener("change", (e) => { looper.bars = +e.target.value
 $("#loopVol").addEventListener("input", (e) => { looper.setVolume(e.target.value / 100); loopSave(); });
 $("#loopPlay").addEventListener("click", async () => {
   if (looper.state === "playing") { looper.stop(); $("#loopMsg").textContent = "parado"; }
-  else {
+  else if (loopTempoOk()) {
     if (!metro.running) await metroToggle();
     if (metro.running) { looper.play(nextBar()); $("#loopMsg").textContent = "volta no próximo compasso"; }
   }
@@ -2022,7 +2057,7 @@ $("#loopPlay").addEventListener("click", async () => {
 });
 $("#loopUndo").addEventListener("click", () => { looper.undo(); $("#loopMsg").textContent = looper.layers.length ? "última camada desfeita" : "loop vazio"; renderLoop(); });
 $("#loopClear").addEventListener("click", () => {
-  looper.clear(); $("#loopMsg").textContent = "pise para gravar no próximo compasso"; renderLoop();
+  looper.close(); $("#loopMsg").textContent = "pise para gravar no próximo compasso"; renderLoop(); // close = apaga e solta o microfone
 });
 $("#loopWav").addEventListener("click", () => {
   const w = looper.wav();
@@ -2163,6 +2198,7 @@ function jamLoop() {
 }
 jam.el.addEventListener("play", () => { cancelAnimationFrame(jam.raf); jam.raf = requestAnimationFrame(jamLoop); });
 jam.el.addEventListener("pause", renderJam);
+jam.el.addEventListener("timeupdate", () => { if (jam.a !== null && jam.b !== null && jam.el.currentTime >= jam.b) jam.el.currentTime = jam.a; }); // segue com a janela minimizada
 jam.el.addEventListener("loadedmetadata", renderJam);
 jam.el.addEventListener("ended", () => { if (jam.a !== null && jam.b === null) { jam.el.currentTime = jam.a; jam.el.play(); } else renderJam(); });
 $("#jamFile").addEventListener("change", (e) => {
@@ -2229,7 +2265,7 @@ $("#jamStart").addEventListener("click", async () => {
 });
 $("#jamSpeed").addEventListener("input", (e) => {
   const v = +e.target.value;
-  jam.el.playbackRate = v / 100;
+  jam.el.playbackRate = jam.el.defaultPlaybackRate = v / 100; // o padrão vale para o próximo arquivo carregado
   $("#jamSpeedOut").textContent = `${v}%`; $("#jamSpeedLcd").textContent = `${v}%`;
 });
 $("#jamVol").addEventListener("input", (e) => { jam.el.volume = e.target.value / 100; });
@@ -2241,10 +2277,9 @@ $("#jamA").addEventListener("click", () => {
   renderJam();
 });
 $("#jamB").addEventListener("click", () => {
-  const t = jam.el.currentTime;
-  if (jam.a === null) jam.a = 0;
-  if (t <= jam.a + 0.3) return toast("O B precisa vir depois do A. Deixe tocar um pouco e marque de novo.");
-  jam.b = t;
+  const t = jam.el.currentTime, a = jam.a ?? 0;
+  if (t <= a + 0.3) return toast("O B precisa vir depois do A. Deixe tocar um pouco e marque de novo.");
+  jam.a = a; jam.b = t;
   jam.el.currentTime = jam.a;
   renderJam();
 });
@@ -2447,7 +2482,7 @@ async function irWrite(cab, build, name, verb, { locked = false, restore = false
       try { irRemember(cab, await state.client.readIrSector(cab), "Gravação incompleta"); } catch { /* fica o registro anterior */ }
       throw new Error("o que voltou do pedal não é igual ao que foi gravado");
     }
-    if (state.slot === slot && state.edit[slot].cabinet === cab) await reloadCabinet();
+    if (state.slot === slot && state.edit[slot].cabinet === cab) { try { await reloadCabinet(); } catch { /* gravado e conferido; o próximo giro do IR CAB recarrega */ } }
     return true;
   } finally { ui?.done(); opRunning--; refreshButtons(); renderCabsTab(); }
 }
@@ -2821,7 +2856,7 @@ async function irCaptureDialog() {
   }
   const bytes = IR.encodeWav(res.ir, res.sr);
   const name = `Meu gabinete ${new Date().toLocaleDateString("pt-BR")}`;
-  if (!connected || !dest || !irReady()) {
+  if (!connected || !dest || !irReady() || !state.client?.connected) { // o pedal pode ter caído durante a captura: o WAV não se perde
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
     a.download = `aurora-rig-captura-${new Date().toISOString().slice(0, 10)}.wav`;
@@ -2832,7 +2867,7 @@ async function irCaptureDialog() {
   if (!irConnected()) return;
   irImport(dest, bytes, name);
 }
-$("#irCapture").addEventListener("click", irCaptureDialog);
+$("#irCapture").addEventListener("click", (e) => busy(e.currentTarget, irCaptureDialog)); // um clique por vez: duas varreduras juntas se atrapalham
 
 // Trocar um gabinete por uma IR em WAV (arquivo do usuário ou captura): curva, preparo, ouvir e gravar.
 async function irImport(cab, bytes, fileName) {
@@ -3349,6 +3384,7 @@ function stageApply(id) {
     diff.forEach((n) => sendLive(slot, n, x.params[n]));
     persistEdit();
     renderUnit();
+    delaySync(); // a cena traz o TIME gravado nela; o delay continua no andamento da música
   }
   renderStage();
   if (!state.client?.connected) toast(`“${x.name}” no Preset ${slot} do app. Conecte o pedal para tocar.`);
@@ -3609,7 +3645,8 @@ async function onStageClick(e) {
   if (act === "del") {
     st.scenes.splice(i, 1);
     stageSet(st); renderStage();
-    toast(`Cena “${x.name}” removida.`, { action: { label: "Desfazer", run: () => { const s2 = stageGet(); s2.scenes.splice(i, 0, x); stageSet(s2); renderStage(); } } });
+    const songId = st.cur; // a música pode ter mudado (pedal de pé) antes do Desfazer
+    toast(`Cena “${x.name}” removida.`, { action: { label: "Desfazer", run: () => { const s2 = stageGet(), song = s2.songs.find((s) => s.id === songId); if (!song) return; song.scenes.splice(i, 0, x); stageSet(s2); renderStage(); } } });
   }
 }
 // ---- pedal MIDI de pé: outra pedaleira (USB ou Bluetooth) que manda Program Change, CC ou nota ----
@@ -3758,7 +3795,7 @@ $("#stageNextBtn").addEventListener("click", async () => { const st = stageGet()
 $("#stagePrevBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Cena anterior", st.prev); if (c !== null) assignKey(st, c, (k) => (st.prev = k)); });
 $("#stageSongNextBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Próxima música", st.songNext); if (c !== null) assignKey(st, c, (k) => (st.songNext = k)); });
 $("#stageSongPrevBtn").addEventListener("click", async () => { const st = stageGet(); const c = await captureKey("Música anterior", st.songPrev); if (c !== null) assignKey(st, c, (k) => (st.songPrev = k)); });
-$("#songSel").addEventListener("change", (e) => songGo(e.target.value));
+$("#songSel").addEventListener("change", (e) => { songGo(e.target.value); e.target.blur(); }); // com foco, PageDown e "2" trocariam de música em vez de cena
 $("#songPrev").addEventListener("click", () => songStepGo(-1));
 $("#songNext").addEventListener("click", () => songStepGo(1));
 $("#songEdit").addEventListener("click", () => songDialog(true));

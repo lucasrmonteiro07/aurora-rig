@@ -626,6 +626,8 @@ input[type="number"] { width: 80px; }
 .met-side select option { color: var(--text); background: var(--panel); }
 .met-side input[type="range"] { accent-color: var(--brand); width: 100%; }
 .met-step { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: var(--s1); }
+/* celular estreito: o knob vai para cima e os controles usam a largura toda (os seletores não cortam o texto) */
+@media (max-width: 400px) { .met-ctrls { grid-template-columns: minmax(0, 1fr); } .met-knob { justify-self: center; } }
 .met-step .icon-btn { width: 34px; height: 34px; font-size: 18px; color: var(--ink); border-color: rgb(0 0 0 / .4); background: rgb(0 0 0 / .22); }
 .met-step input { width: 100%; height: 34px; text-align: center; font-weight: 700; background: rgb(0 0 0 / .28); border-color: rgb(0 0 0 / .4); color: var(--ink); }
 
@@ -1314,7 +1316,7 @@ fieldset.radios label { display: flex; align-items: center; gap: var(--s2); }
   .board { flex-wrap: nowrap; zoom: .82; padding-left: var(--s3); padding-right: var(--s3); }
 }
 @media (min-width: 721px) and (max-width: 1000px) {
-  .top { gap: var(--s3); padding-left: var(--s4); padding-right: var(--s4); flex-wrap: nowrap; }
+  .top { gap: var(--s2) var(--s3); padding-left: var(--s4); padding-right: var(--s4); } /* quebra só se não couber (ex.: 768 px com o seletor de idioma) */
   .brand span { display: none; }
   .brand strong { font-size: var(--fs-md); white-space: nowrap; }
   #model button { padding-left: var(--s3); padding-right: var(--s3); }
@@ -1380,10 +1382,10 @@ fieldset.radios label { display: flex; align-items: center; gap: var(--s2); }
 }
 
 /* ---- 1.8: delay no tempo (metrônomo) */
-.met-delay { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s1) var(--s2); }
-.met-delay label { grid-column: 1; }
+.met-delay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.met-delay label { flex: 1 1 180px; min-width: 0; } /* em tela estreita o Calibrar desce e o seletor não some */
 .met-delay .btn { background: rgb(0 0 0 / .26); border-color: rgb(0 0 0 / .45); color: var(--ink); min-height: 34px; }
-.met-delay small { grid-column: 1 / -1; font-size: 11px; opacity: .85; }
+.met-delay small { flex: 1 1 100%; font-size: 11px; opacity: .85; }
 .cal-steps { margin: 0 0 var(--s3); padding-left: 1.2em; display: grid; gap: var(--s1); }
 .cal-row { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: var(--s2) var(--s3); padding: var(--s3); margin: 0 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-md); }
 .cal-row > b { grid-column: 1 / -1; }

@@ -128,3 +128,50 @@ assert.equal(loopSeconds(120, 4, 2), 4);
   assert.ok(Math.abs(m[1] - 0.4) < 1e-6);
 }
 console.log("ok  looper");
+
+// ---- revisão de 10/12/2026
+import { readFileSync, readdirSync } from "node:fs";
+import { decodePreset, PREFIX } from "../web/share.js";
+import { Metronome } from "../web/metronome.js";
+{ // limitador do looper: pico maior nunca sai mais baixo, e nada passa de 1
+  let prev = 0;
+  for (let v = 0; v <= 3; v += 0.01) {
+    const o = mixLayers([{ data: Float32Array.from([v]) }], 1)[0];
+    assert.ok(o >= prev - 1e-7 && o <= 1, `limitador sobe sem degrau (${v.toFixed(2)} → ${o})`);
+    prev = o;
+  }
+  assert.ok(Math.abs(mixLayers([{ data: Float32Array.from([-2]) }], 1)[0] + mixLayers([{ data: Float32Array.from([2]) }], 1)[0]) < 1e-7, "simétrico");
+}
+{ // código de timbre com versão que não existe
+  const code = (m) => PREFIX + Buffer.from(JSON.stringify({ v: 1, m, n: "x", p: P.PARAMS.map(() => 1) })).toString("base64url");
+  for (const m of ["length", "constructor", 1.5, -1, 3]) assert.throws(() => decodePreset(code(m)), `m=${m} recusado`);
+  assert.equal(decodePreset(code(1)).model, "bass");
+}
+{ // metrônomo atrasado: não toca no passado e mantém a grade
+  const played = [];
+  const m = new Metronome();
+  m.ctx = { currentTime: 10.1 }; m.running = true; m.bpm = 120; m.next = 9.2; m.beat = 0; m.meter = "4/4";
+  m.play = (t) => played.push(t); m.visual = [];
+  m.tick();
+  assert.ok(played.length && played.every((t) => t >= 10.1), "nenhum clique no passado");
+  assert.ok(played.every((t) => Math.abs(((t - 9.2) / 0.5) - Math.round((t - 9.2) / 0.5)) < 1e-9), "mesma grade");
+  m.visual.forEach(clearTimeout);
+}
+{ // service worker: todo arquivo do app está na lista para abrir sem internet
+  const sw = readFileSync(new URL("../web/sw.js", import.meta.url), "utf8");
+  const list = JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]$/, "]"));
+  const web = new URL("../web/", import.meta.url);
+  const want = [...readdirSync(web).filter((f) => /\.(js|css|html|png|svg|webmanifest)$/.test(f) && f !== "sw.js"), ...readdirSync(new URL("i18n/", web)).map((f) => `i18n/${f}`)];
+  assert.deepEqual(want.filter((f) => !list.includes(f)), [], "arquivos fora da lista do service worker");
+}
+{ // IR: WAV longo é cortado antes de reamostrar; fase mínima não gera NaN
+  const long = new Float32Array(44100 * 20); long[100] = 1; long[200] = -0.5;
+  const t0 = Date.now();
+  const r = IR.prepareIr({ samples: long, sampleRate: 44100, channels: 1 }, { minPhase: true });
+  assert.ok(Date.now() - t0 < 4000, "WAV de 20 s não trava");
+  assert.ok(r.samples.every(Number.isFinite));
+  assert.equal(r.lengthMs, 20000, "a duração informada é a do arquivo");
+  const lp = new DataView(IR.livePayload([NaN, 99, -99], 7).buffer);
+  assert.equal(lp.getFloat32(0, true), 0.5); assert.equal(lp.getFloat32(4, true), 0); assert.equal(lp.getFloat32(8, true), 4); assert.equal(lp.getFloat32(12, true), -4);
+}
+console.log("ok  revisão (limitador, código, metrônomo, offline, IR)");

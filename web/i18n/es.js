@@ -1297,4 +1297,8 @@ export default {", EQ no meio e sem efeitos.":", EQ en el medio y sin efectos.",
 "{0} camadas":"{0} capas",
 "{0} camada":"{0} capa",
 "{0} compassos":"{0} compases",
-"{0} compasso":"{0} compás"};
+"{0} compasso":"{0} compás",
+"O loop foi gravado em {0} BPM, {1}. Volte o CLICK a esse andamento ou apague o loop.":"El loop se grabó a {0} BPM, {1}. Vuelve el CLICK a ese tempo o borra el loop.",
+"Voltar a {0} BPM":"Volver a {0} BPM",
+"o áudio parou durante a captura":"el audio se detuvo durante la captura",
+"slot inválido":"slot no válido"};

@@ -56,7 +56,9 @@ export class Metronome {
     if (!this.running) return;
     const m = METERS[this.meter] ?? METERS["4/4"];
     const now = this.ctx.currentTime;
-    if (this.next < now - 0.2) this.next = now + 0.03; // a janela dormiu: recomeça sem rajada de cliques
+    // a janela atrasou (aba pesada, GC): pula as batidas perdidas sem tocar no passado e sem mudar a grade,
+    // assim o looper (que segue a mesma grade) continua no tempo
+    while (this.next < now) { this.next += this.spb; this.beat++; }
     while (this.next < now + AHEAD) {
       if (this.beat >= m.beats) this.beat = 0;
       const b = this.beat, accent = b === 0 ? 2 : m.accents.includes(b) ? 1 : 0;

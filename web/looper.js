@@ -15,7 +15,8 @@ export function mixLayers(layers, length) {
     const g = l.gain ?? 1, d = l.data;
     for (let i = 0; i < length && i < d.length; i++) out[i] += d[i] * g;
   }
-  for (let i = 0; i < length; i++) { const v = out[i]; if (v > 0.9 || v < -0.9) out[i] = Math.tanh(v); }
+  // joelho suave acima de 0,9: sobe devagar até 1,0 e nunca deixa um pico maior sair mais baixo (tanh(0,95) = 0,74 dava estalo)
+  for (let i = 0; i < length; i++) { const v = out[i], a = Math.abs(v); if (a > 0.9) out[i] = Math.sign(v) * (0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1)); }
   return out;
 }
 
@@ -34,7 +35,8 @@ export class Looper {
       this.out.connect(ctx.destination);
     }
     if (this.ctx.state !== "running") await this.ctx.resume();
-    if (!this.stream || this.dev !== deviceId) {
+    const live = this.stream?.getAudioTracks()[0]?.readyState === "live"; // pedal desligado e religado: a trilha antiga acabou
+    if (!this.stream || this.dev !== deviceId || !live) {
       this.stream?.getTracks().forEach((t) => t.stop());
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },

@@ -28,7 +28,7 @@ export function decodePreset(text) {
   if (!hit) throw new Error("não há um código do Aurora RIG nesse texto");
   let d;
   try { d = JSON.parse(fromB64u(hit[1])); } catch { throw new Error("o código está cortado ou foi alterado"); }
-  if (d?.v !== 1 || !MODELS[d.m] || !Array.isArray(d.p) || d.p.length !== P.PARAMS.length || !d.p.every((x) => Number.isInteger(x))) {
+  if (d?.v !== 1 || !Number.isInteger(d.m) || !MODELS[d.m] || !Array.isArray(d.p) || d.p.length !== P.PARAMS.length || !d.p.every((x) => Number.isInteger(x))) {
     throw new Error("o código não é de um timbre que esta versão do app entenda");
   }
   const model = MODELS[d.m];

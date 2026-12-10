@@ -1448,4 +1448,8 @@ export default {", EQ no meio e sem efeitos.":", EQ in the middle and no effects
 "{0} camadas":"{0} layers",
 "{0} camada":"{0} layer",
 "{0} compassos":"{0} bars",
-"{0} compasso":"{0} bar"};
+"{0} compasso":"{0} bar",
+"O loop foi gravado em {0} BPM, {1}. Volte o CLICK a esse andamento ou apague o loop.":"The loop was recorded at {0} BPM, {1}. Set the CLICK back to that tempo or clear the loop.",
+"Voltar a {0} BPM":"Back to {0} BPM",
+"o áudio parou durante a captura":"the audio stopped during the capture",
+"slot inválido":"invalid slot"};

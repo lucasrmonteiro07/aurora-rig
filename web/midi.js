@@ -228,6 +228,7 @@ export class CubeClient extends EventTarget {
   /** Grava os 48 bytes na memória persistente, espelha o slot ativo na RAM ao vivo e confere lendo de volta. */
   async saveBank(bytes, liveSlot) {
     if (bytes.length !== P.BANK_BYTES) throw new Error(`banco precisa ter ${P.BANK_BYTES} bytes`);
+    if (!P.SLOTS.includes(liveSlot)) throw new Error("slot inválido"); // antes de qualquer escrita
     await this.writeMemory(P.BANK_MEMORY, P.BANK_ADDRESS, Array.from(bytes), 5000);
     await sleep(250);
     const i = P.SLOTS.indexOf(liveSlot);

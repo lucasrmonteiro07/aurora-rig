@@ -33,7 +33,9 @@ func main() {
 			}
 			return
 		}
-		aviso("A porta 47821 está ocupada por outro programa.\n\nFeche-o e abra o Aurora RIG de novo.")
+		aviso(traduz("A porta 47821 está ocupada por outro programa.\n\nFeche-o e abra o Aurora RIG de novo.",
+			"Port 47821 is being used by another program.\n\nClose it and open Aurora RIG again.",
+			"El puerto 47821 está ocupado por otro programa.\n\nCiérralo y abre Aurora RIG de nuevo."))
 		os.Exit(1)
 	}
 	go func() { _ = http.Serve(ln, servidor()) }()

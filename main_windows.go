@@ -6,12 +6,14 @@ package main
 import (
 	_ "embed"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"syscall"
 	"unsafe"
 
@@ -28,7 +30,9 @@ func main() {
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		aviso("A porta 47821 está ocupada por outro programa.\n\nFeche-o e abra o Aurora RIG de novo.")
+		aviso(traduz("A porta 47821 está ocupada por outro programa.\n\nFeche-o e abra o Aurora RIG de novo.",
+			"Port 47821 is being used by another program.\n\nClose it and open Aurora RIG again.",
+			"El puerto 47821 está ocupado por otro programa.\n\nCiérralo y abre Aurora RIG de nuevo."))
 		return
 	}
 	go func() { _ = http.Serve(ln, servidor()) }()
@@ -37,6 +41,7 @@ func main() {
 	migrarPerfil(dados)
 
 	_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF141210") // sem clarão branco ao abrir
+	log.SetOutput(logAviso{})                                      // a biblioteca do WebView2 encerra com log.Fatal: sem console, o erro vira uma caixa de aviso
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		AutoFocus:     true,
 		DataPath:      filepath.Join(dados, "janela"),
@@ -217,4 +222,24 @@ func aviso(msg string) {
 	t, _ := syscall.UTF16PtrFromString(titulo)
 	m, _ := syscall.UTF16PtrFromString(msg)
 	_, _, _ = pMessageBox.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x30)
+}
+
+// logAviso mostra numa caixa os erros fatais da biblioteca do WebView2 (runtime corrompido ou atualizando,
+// pasta de dados sem permissão). Sem isto o app só sumiria, porque o .exe não tem console.
+// Os avisos comuns da biblioteca (que não encerram o app) são ignorados.
+type logAviso struct{}
+
+func (logAviso) Write(p []byte) (int, error) {
+	msg := strings.TrimSpace(string(p))
+	for _, comum := range []string{"invalid RPC message", "Error calling Webview2Loader", "Result:", "Warning:"} {
+		if strings.Contains(msg, comum) {
+			return len(p), nil
+		}
+	}
+	aviso(traduz("O Aurora RIG não conseguiu abrir a janela (WebView2):", "Aurora RIG could not open its window (WebView2):", "Aurora RIG no pudo abrir la ventana (WebView2):") +
+		"\n\n" + msg + "\n\n" +
+		traduz("Reinicie o computador ou reinstale o WebView2 em https://go.microsoft.com/fwlink/p/?LinkId=2124703.",
+			"Restart the computer or reinstall WebView2 from https://go.microsoft.com/fwlink/p/?LinkId=2124703.",
+			"Reinicia la computadora o reinstala WebView2 desde https://go.microsoft.com/fwlink/p/?LinkId=2124703."))
+	return len(p), nil
 }

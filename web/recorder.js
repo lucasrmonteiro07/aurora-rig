@@ -43,6 +43,7 @@ export class TakeRecorder {
 
   /** Começa a gravar no take `slot`. onLevel(0–1) recebe o nível da entrada a cada quadro. */
   async start(deviceId, slot, onLevel, onLimit) {
+    if (this.rec || this.stream) this.abort(); // chamada dupla: solta o microfone e o medidor da anterior
     this.stopPlay();
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: 2, echoCancellation: false, noiseSuppression: false, autoGainControl: false },

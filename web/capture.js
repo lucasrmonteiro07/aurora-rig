@@ -72,8 +72,9 @@ export async function captureSweep({ deviceId = "", sinkId = "", level = SWEEP.l
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
-  const ctx = new AudioContext({ latencyHint: "playback" });
+  let ctx;
   try {
+    ctx = new AudioContext({ latencyHint: "playback" });
     if (sinkId && ctx.setSinkId) await ctx.setSinkId(sinkId);
     if (ctx.state !== "running") await ctx.resume();
     const sr = ctx.sampleRate, sweep = makeSweep(sr);
@@ -99,11 +100,14 @@ export async function captureSweep({ deviceId = "", sinkId = "", level = SWEEP.l
     play.buffer = buf; g.gain.value = level;
     play.connect(g).connect(ctx.destination);
     play.start(ctx.currentTime + SWEEP.lead);
-    await done;
+    // se o áudio parar (saída removida, contexto suspenso), não fica esperando para sempre com o microfone aberto
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("o áudio parou durante a captura")), (total / sr + 5) * 1000); });
+    try { await Promise.race([done, limit]); } finally { clearTimeout(timer); }
     proc.onaudioprocess = null;
     return { rec, sweep, sr };
   } finally {
     stream.getTracks().forEach((t) => t.stop());
-    ctx.close();
+    ctx?.close();
   }
 }
