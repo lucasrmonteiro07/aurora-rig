@@ -43,7 +43,9 @@ func main() {
 		WindowOptions: webview2.WindowOptions{Title: titulo, Width: 1280, Height: 860, Center: true},
 	})
 	if w == nil {
-		aviso("Este computador não tem o Microsoft Edge WebView2.\n\nInstale em https://go.microsoft.com/fwlink/p/?LinkId=2124703 e abra de novo.")
+		aviso(traduz("Este computador não tem o Microsoft Edge WebView2.\n\nInstale em https://go.microsoft.com/fwlink/p/?LinkId=2124703 e abra de novo.",
+			"This computer does not have Microsoft Edge WebView2.\n\nInstall it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and open the app again.",
+			"Esta computadora no tiene Microsoft Edge WebView2.\n\nInstálalo desde https://go.microsoft.com/fwlink/p/?LinkId=2124703 y abre la app de nuevo."))
 		return
 	}
 	defer w.Destroy()
@@ -197,6 +199,18 @@ func aplicarIcone(hwnd uintptr) {
 			_, _, _ = pSendMessage.Call(hwnd, 0x0080, t.tipo, h) // WM_SETICON
 		}
 	}
+}
+
+// idiomaSistema: o idioma da interface do Windows (LANGID primário: 0x16 português, 0x0a espanhol).
+func idiomaSistema() string {
+	id, _, _ := kernel32.NewProc("GetUserDefaultUILanguage").Call()
+	switch id & 0x3ff {
+	case 0x16:
+		return "pt"
+	case 0x0a:
+		return "es"
+	}
+	return "en"
 }
 
 func aviso(msg string) {

@@ -1,0 +1,90 @@
+{
+ "agudo mais escuro": {
+  "en": "darker treble",
+  "es": "agudo más oscuro"
+ },
+ "ao conectar": {
+  "en": "on connect",
+  "es": "al conectar"
+ },
+ "ao vivo": {
+  "en": "live",
+  "es": "en vivo"
+ },
+ "equalizador ou compressor": {
+  "en": "equalizer or compressor",
+  "es": "ecualizador o compresor"
+ },
+ "estilo caixa 2x15 dos anos 70": {
+  "en": "70s 2x15 cabinet style",
+  "es": "estilo gabinete 2x15 de los 70"
+ },
+ "igual ao editor": {
+  "en": "same as the editor",
+  "es": "igual que el editor"
+ },
+ "limpo ao drive": {
+  "en": "clean to drive",
+  "es": "limpio al drive"
+ },
+ "mais brilho": {
+  "en": "more brightness",
+  "es": "más brillo"
+ },
+ "mais grave": {
+  "en": "more bass",
+  "es": "más graves"
+ },
+ "sim IR ao vivo": {
+  "en": "sim live IR",
+  "es": "sim IR en vivo"
+ },
+ "PRESET {0} · SEM CENAS": {
+  "en": "PRESET {0} · NO SCENES",
+  "es": "PRESET {0} · SIN ESCENAS"
+ },
+ "estilo {0}": {
+  "en": "{0} style",
+  "es": "estilo {0}"
+ },
+ "Dó (C)": {
+  "en": "C",
+  "es": "Do (C)"
+ },
+ "Dó# (C#)": {
+  "en": "C#",
+  "es": "Do# (C#)"
+ },
+ "Ré (D)": {
+  "en": "D",
+  "es": "Re (D)"
+ },
+ "Fá (F)": {
+  "en": "F",
+  "es": "Fa (F)"
+ },
+ "Fá# (F#)": {
+  "en": "F#",
+  "es": "Fa# (F#)"
+ },
+ "Lá♭ (Ab)": {
+  "en": "Ab",
+  "es": "La♭ (Ab)"
+ },
+ "Lá (A)": {
+  "en": "A",
+  "es": "La (A)"
+ },
+ "ou": {
+  "en": "or",
+  "es": "o"
+ },
+ "{0} mudanças": {
+  "en": "{0} changes",
+  "es": "{0} cambios"
+ },
+ "1 mudança": {
+  "en": "1 change",
+  "es": "1 cambio"
+ }
+}

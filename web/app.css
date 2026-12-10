@@ -260,7 +260,7 @@ body.off-toneSection .kslot[data-sec="toneSection"] { opacity: .35; filter: satu
 .slots button[aria-checked="true"] b { color: var(--accent); }
 .slots small { color: var(--muted); font-size: var(--fs-xs); max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slots button.changed::after {
-  content: "editado"; position: absolute; top: var(--s1); right: var(--s2);
+  content: var(--t-edited, "editado"); /* o idioma troca pelo i18n.js */ position: absolute; top: var(--s1); right: var(--s2);
   font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: var(--r-pill); padding: 0 6px;
 }
 .hint.center { text-align: center; margin-bottom: var(--s3); }
@@ -1402,3 +1402,8 @@ fieldset.radios label { display: flex; align-items: center; gap: var(--s2); }
 .mt-bar small { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .mt-changes { margin: var(--s1) 0 var(--s3); padding-left: 1.2em; columns: 2; }
 @media (max-width: 560px) { .mt-changes { columns: 1; } .mt-bar { grid-template-columns: 110px 1fr 60px; } }
+
+/* ---- 1.9: idioma */
+.lang select { height: 40px; min-width: 64px; padding: 0 var(--s2); background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text); font: 600 var(--fs-sm)/1 inherit; cursor: pointer; }
+.lang select:hover { border-color: var(--muted); }
+.lang select option { background: var(--panel); color: var(--text); }

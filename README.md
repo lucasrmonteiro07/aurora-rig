@@ -8,6 +8,8 @@
 Ajuste os knobs ao vivo, monte a pedaleira na tela, troque de timbre pelo teclado no palco
 e grave gabinetes (IR) próprios, tudo pelo cabo USB.
 
+<sub>**English:** free editor for the CUVAVE / M-VAVE CUBE Baby pedals. The app also speaks English: pick **EN** at the top right. · **Español:** editor gratuito para las pedaleras CUVAVE / M-VAVE CUBE Baby. La app también está en español: elige **ES** arriba a la derecha.</sub>
+
 [![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows-2b2f36?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
 [![Baixar para macOS](https://img.shields.io/badge/Baixar-macOS-2b2f36?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
 [![Baixar para Linux](https://img.shields.io/badge/Baixar-Linux-2b2f36?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
@@ -36,6 +38,7 @@ pela tela:
 | **Backup** | O banco do pedal é salvo ao conectar e antes de cada gravação. Desfazer e refazer nas edições dos presets. |
 | **Versão nova** | O app confere uma vez por dia se saiu versão nova no GitHub e avisa (só lê a página de versões; não manda nada). |
 | **Android** | A mesma tela abre no Chrome do Android em [lucasrmonteiro07.github.io/aurora-rig](https://lucasrmonteiro07.github.io/aurora-rig/) e pode ser instalada como app (menu → Instalar app). Ligue o pedal por um cabo USB-C OTG. iPhone e iPad não servem: o Safari não tem Web MIDI. |
+| **Idiomas** | Português, English e Español: escolha no canto de cima (PT, EN, ES). Na primeira vez o app usa o idioma do sistema. |
 | **Diagnóstico** | Na aba Log MIDI, **Copiar diagnóstico** junta a versão do app, o sistema, o pedal e as últimas mensagens para colar num relato de problema (não leva os seus timbres). |
 
 Serve nas três versões da CUBE Baby: **Guitarra**, **Baixo** e **Violão (AC)**. Com o pedal ligado, o app escolhe a versão sozinho e trava o seletor nela; sem o pedal, o seletor no topo troca o painel
@@ -333,6 +336,8 @@ aurora-rig/
 ├── tests/                # testes em Node, sem dependências
 └── docs/img/             # imagens deste README
 ```
+
+**Idiomas.** O app é escrito em português; `web/i18n.js` troca na tela cada texto pela tradução de `web/i18n/en.js` e `es.js`. Depois de mudar textos, rode `node tools/i18n-extrair.mjs`, traduza os novos em `tools/i18n/trad-*.json` e rode `node tools/i18n-juntar.mjs` (o `npm test` avisa se faltar algum).
 
 ## Aviso
 

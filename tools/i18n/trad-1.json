@@ -1,0 +1,1602 @@
+{
+ "- (num)": {
+  "en": "- (num)",
+  "es": "- (num)"
+ },
+ ", EQ no meio e sem efeitos.": {
+  "en": ", EQ in the middle and no effects.",
+  "es": ", EQ en el medio y sin efectos."
+ },
+ ": grave o take A, troque o timbre, grave o B e compare sem parar. Os takes somem ao fechar: baixe o WAV para guardar.": {
+  "en": ": record take A, change the tone, record B and compare nonstop. Takes disappear when you close: download the WAV to keep it.",
+  "es": ": graba el take A, cambia el tono, graba el B y compara sin parar. Los takes se pierden al cerrar: descarga el WAV para guardarlo."
+ },
+ ": presets + 8 gabinetes, direto do pedal.": {
+  "en": ": presets + 8 cabinets, straight from the pedal.",
+  "es": ": presets + 8 gabinetes, directo del pedal."
+ },
+ ": segue o": {
+  "en": ": follows the",
+  "es": ": sigue al"
+ },
+ ": só presets, automático. “Abrir no editor” mostra o que muda e não grava.": {
+  "en": ": presets only, automatic. “Open in editor” shows what changes and doesn't save.",
+  "es": ": solo presets, automático. “Abrir en el editor” muestra qué cambia y no guarda."
+ },
+ "· desligado": {
+  "en": "· off",
+  "es": "· apagado"
+ },
+ "“{0}” é da versão {1}: ficou guardado e aparece quando você escolher essa versão no topo.": {
+  "en": "“{0}” is from version {1}: it was saved and shows up when you pick that version at the top.",
+  "es": "“{0}” es de la versión {1}: quedó guardado y aparece cuando elijas esa versión arriba."
+ },
+ "“{0}” já está na sua biblioteca.": {
+  "en": "“{0}” is already in your library.",
+  "es": "“{0}” ya está en tu biblioteca."
+ },
+ "“{0}” no preset {1}. Salve no pedal para manter.": {
+  "en": "“{0}” in preset {1}. Save to pedal to keep it.",
+  "es": "“{0}” en el preset {1}. Guarda en el pedal para conservarlo."
+ },
+ "(aba Gabinetes → Gravar em…).": {
+  "en": "(Cabinets tab → Record to…).",
+  "es": "(pestaña Gabinetes → Grabar en…)."
+ },
+ "(ao ligar): A, B e C escolhem o preset; os knobs não editam. O VOLUME é o volume final. As três luzes apagadas = bypass.": {
+  "en": "(at power-on): A, B and C pick the preset; knobs don't edit. VOLUME is the final volume. All three lights off = bypass.",
+  "es": "(al encender): A, B y C eligen el preset; los knobs no editan. El VOLUME es el volumen final. Las tres luces apagadas = bypass."
+ },
+ "(sem função)": {
+  "en": "(no function)",
+  "es": "(sin función)"
+ },
+ ") e na luz acima dele para ligar/desligar o bloco. Knobs: arraste (com": {
+  "en": ") and on the light above it to turn the block on/off. Knobs: drag (with",
+  "es": ") y en la luz de arriba para encender/apagar el bloque. Knobs: arrastra (con"
+ },
+ "{0} {1}: pisar para {2}": {
+  "en": "{0} {1}: step to {2}",
+  "es": "{0} {1}: pisa para {2}"
+ },
+ "{0} gabinetes restaurados e conferidos.": {
+  "en": "{0} cabinets restored and verified.",
+  "es": "{0} gabinetes restaurados y verificados."
+ },
+ "{0} já está no padrão.": {
+  "en": "{0} is already at default.",
+  "es": "{0} ya está en el valor por defecto."
+ },
+ "{0} kHz · {1} · {2} ms{3}": {
+  "en": "{0} kHz · {1} · {2} ms{3}",
+  "es": "{0} kHz · {1} · {2} ms{3}"
+ },
+ "{0} não foram trocados (o app já guarda outro original para esse gabinete).": {
+  "en": "{0} were not replaced (the app already keeps another original for that cabinet).",
+  "es": "{0} no se reemplazaron (la app ya guarda otro original para ese gabinete)."
+ },
+ "{0} no pedal (edições que ainda não foram salvas nele).": {
+  "en": "{0} on the pedal (edits not saved to it yet).",
+  "es": "{0} en el pedal (ediciones que aún no se guardaron en él)."
+ },
+ "{0}“Ouvir” toca a IR no lugar do gabinete atual sem gravar nada; alterne entre a nova e a atual para comparar. “Gravar” apaga e regrava o Gabinete {1}; {2}.": {
+  "en": "{0}“Listen” plays the IR in place of the current cabinet without recording anything; switch between the new and current one to compare. “Record” erases and rewrites Cabinet {1}; {2}.",
+  "es": "{0}“Escuchar” reproduce la IR en lugar del gabinete actual sin grabar nada; alterna entre la nueva y la actual para comparar. “Grabar” borra y regraba el Gabinete {1}; {2}."
+ },
+ "2. cria o som": {
+  "en": "2. create the sound",
+  "es": "2. crea el sonido"
+ },
+ "5 cordas (B E A D G)": {
+  "en": "5 strings (B E A D G)",
+  "es": "5 cuerdas (B E A D G)"
+ },
+ "a 2–5 cm da tela do alto-falante, apontado para onde quer o som (centro = mais brilho).": {
+  "en": "2–5 cm from the speaker grille, aimed where you want the sound (center = brighter).",
+  "es": "a 2–5 cm de la rejilla del altavoz, apuntando a donde quieres el sonido (centro = más brillo)."
+ },
+ "a IR está em silêncio nos primeiros 10 ms": {
+  "en": "the IR is silent in the first 10 ms",
+  "es": "la IR está en silencio en los primeros 10 ms"
+ },
+ "A mudança já toca no pedal, mas só fica guardada depois de “Salvar no pedal”: desligar o pedal perde o que não foi salvo.": {
+  "en": "The change already plays on the pedal, but it's only kept after “Save to pedal”: turning the pedal off loses what wasn't saved.",
+  "es": "El cambio ya suena en el pedal, pero solo se guarda después de “Guardar en el pedal”: al apagar el pedal se pierde lo que no se guardó."
+ },
+ "Aceita: backup de presets, backup completo, originais dos gabinetes e dados do app": {
+  "en": "Accepts: preset backup, full backup, cabinet originals and app data",
+  "es": "Acepta: respaldo de presets, respaldo completo, originales de los gabinetes y datos de la app"
+ },
+ "Afinador": {
+  "en": "Tuner",
+  "es": "Afinador"
+ },
+ "Afinador: desligar": {
+  "en": "Tuner: off",
+  "es": "Afinador: apagar"
+ },
+ "Agudo cristalino para batida de aço que precisa cortar a banda.": {
+  "en": "Crystal-clear highs for steel strumming that needs to cut through the band.",
+  "es": "Agudos cristalinos para rasgueo de acero que necesita sobresalir en la banda."
+ },
+ "Ainda não há timbres do {0}.": {
+  "en": "No {0} tones yet.",
+  "es": "Aún no hay tonos de {0}."
+ },
+ "ainda não testado no pedal": {
+  "en": "not tested on the pedal yet",
+  "es": "aún no probado en el pedal"
+ },
+ "Ajuda: gabinetes": {
+  "en": "Help: cabinets",
+  "es": "Ayuda: gabinetes"
+ },
+ "Ajustado para {0}%.": {
+  "en": "Set to {0}%.",
+  "es": "Ajustado a {0}%."
+ },
+ "Alterações não salvas: {0}": {
+  "en": "Unsaved changes: {0}",
+  "es": "Cambios sin guardar: {0}"
+ },
+ "Ambiência curta que não embola o grave.": {
+  "en": "Short ambience that doesn't muddy the low end.",
+  "es": "Ambiente corto que no embarra los graves."
+ },
+ "Amp britânico saturado (Plexi)": {
+  "en": "Saturated British amp (Plexi)",
+  "es": "Amp británico saturado (Plexi)"
+ },
+ "Amp limpo": {
+  "en": "Clean amp",
+  "es": "Amp limpio"
+ },
+ "Amp valvulado grande, gordo e quente.": {
+  "en": "Big, fat, warm tube amp.",
+  "es": "Amp de válvulas grande, gordo y cálido."
+ },
+ "antes de salvar": {
+  "en": "before saving",
+  "es": "antes de guardar"
+ },
+ "Anti-feedback no máximo para palco barulhento.": {
+  "en": "Anti-feedback at max for a noisy stage.",
+  "es": "Anti-feedback al máximo para un escenario ruidoso."
+ },
+ "Ao sair do EDIT, o VOLUME vira volume final de novo: volte o knob onde estava antes.": {
+  "en": "When you leave EDIT, VOLUME becomes the final volume again: put the knob back where it was.",
+  "es": "Al salir de EDIT, el VOLUME vuelve a ser el volumen final: devuelve el knob a donde estaba."
+ },
+ "Aperte a tecla que vai chamar": {
+  "en": "Press the key that will call",
+  "es": "Pulsa la tecla que llamará a"
+ },
+ "Arquivo com as IRs originais guardadas no app (não precisa do pedal)": {
+  "en": "File with the original IRs stored in the app (no pedal needed)",
+  "es": "Archivo con las IRs originales guardadas en la app (no necesita el pedal)"
+ },
+ "As alterações não salvas no editor serão substituídas pelo que está gravado no pedal.": {
+  "en": "Unsaved changes in the editor will be replaced by what's recorded on the pedal.",
+  "es": "Los cambios sin guardar en el editor serán reemplazados por lo que está grabado en el pedal."
+ },
+ "Auditório": {
+  "en": "Auditorium",
+  "es": "Auditorio"
+ },
+ "Aumentar 1 BPM": {
+  "en": "Increase 1 BPM",
+  "es": "Subir 1 BPM"
+ },
+ "Aurora RIG — {0} {1}": {
+  "en": "Aurora RIG — {0} {1}",
+  "es": "Aurora RIG — {0} {1}"
+ },
+ "Automático": {
+  "en": "Automatic",
+  "es": "Automático"
+ },
+ "Backup": {
+  "en": "Backup",
+  "es": "Respaldo"
+ },
+ "Backup dos gabinetes": {
+  "en": "Cabinet backup",
+  "es": "Respaldo de gabinetes"
+ },
+ "Baixar": {
+  "en": "Download",
+  "es": "Descargar"
+ },
+ "Baixar a IR do Gabinete {0} em WAV": {
+  "en": "Download Cabinet {0} IR as WAV",
+  "es": "Descargar la IR del Gabinete {0} en WAV"
+ },
+ "banco precisa ter {0} bytes": {
+  "en": "bank must be {0} bytes",
+  "es": "el banco debe tener {0} bytes"
+ },
+ "BASS": {
+  "en": "BASS",
+  "es": "BASS"
+ },
+ "Bass-man 4x10": {
+  "en": "Bass-man 4x10",
+  "es": "Bass-man 4x10"
+ },
+ "Bb": {
+  "en": "Bb",
+  "es": "Bb"
+ },
+ "Bender Fuzz": {
+  "en": "Bender Fuzz",
+  "es": "Bender Fuzz"
+ },
+ "Big Wall": {
+  "en": "Big Wall",
+  "es": "Big Wall"
+ },
+ "Blue Breaker": {
+  "en": "Blue Breaker",
+  "es": "Blue Breaker"
+ },
+ "Blues Bloom": {
+  "en": "Blues Bloom",
+  "es": "Blues Bloom"
+ },
+ "Blues de slide": {
+  "en": "Slide blues",
+  "es": "Blues de slide"
+ },
+ "Body Image": {
+  "en": "Body Image",
+  "es": "Body Image"
+ },
+ "Boost de médios (EQ)": {
+  "en": "Mid boost (EQ)",
+  "es": "Boost de medios (EQ)"
+ },
+ "boost, drive, fuzz ou equalizador": {
+  "en": "boost, drive, fuzz or equalizer",
+  "es": "boost, drive, fuzz o ecualizador"
+ },
+ "Bossa limpa e macia": {
+  "en": "Clean, soft bossa",
+  "es": "Bossa limpia y suave"
+ },
+ "Brilho": {
+  "en": "Brightness",
+  "es": "Brillo"
+ },
+ "Brilho e pouco grave, o som cheio e cintilante de 12 cordas.": {
+  "en": "Bright with little bass: the full, shimmering sound of a 12-string.",
+  "es": "Brillo y pocos graves: el sonido pleno y brillante de una 12 cuerdas."
+ },
+ "Buscar pedal (ex.: Klon, fuzz)": {
+  "en": "Search pedal (e.g. Klon, fuzz)",
+  "es": "Buscar pedal (ej.: Klon, fuzz)"
+ },
+ "Cada cena tem uma tecla (1, 2, 3…) que você escolhe em": {
+  "en": "Each scene has a key (1, 2, 3…) that you choose in",
+  "es": "Cada escena tiene una tecla (1, 2, 3…) que eliges en"
+ },
+ "cada passo ≈ {0} ms": {
+  "en": "each step ≈ {0} ms",
+  "es": "cada paso ≈ {0} ms"
+ },
+ "Caixas famosas recriadas a partir da curva de resposta típica de cada uma. É aproximação, não a gravação do gabinete original. Ouça no pedal antes de gravar.": {
+  "en": "Famous cabinets recreated from each one's typical response curve. It's an approximation, not a recording of the original cabinet. Listen on the pedal before recording.",
+  "es": "Gabinetes famosos recreados a partir de la curva de respuesta típica de cada uno. Es una aproximación, no la grabación del gabinete original. Escucha en el pedal antes de grabar."
+ },
+ "Capturar meu gabinete": {
+  "en": "Capture my cabinet",
+  "es": "Capturar mi gabinete"
+ },
+ "Carregar": {
+  "en": "Load",
+  "es": "Cargar"
+ },
+ "Cena “{0}” adicionada.": {
+  "en": "Scene “{0}” added.",
+  "es": "Escena “{0}” agregada."
+ },
+ "Cenas 1, 2 e 3 = os presets A, B e C do app (o pedal ainda não foi lido).": {
+  "en": "Scenes 1, 2 and 3 = the app's presets A, B and C (the pedal hasn't been read yet).",
+  "es": "Escenas 1, 2 y 3 = los presets A, B y C de la app (aún no se leyó el pedal)."
+ },
+ "Chave do pedal MIDI": {
+  "en": "MIDI pedal key",
+  "es": "Tecla del pedal MIDI"
+ },
+ "Chime 2x12": {
+  "en": "Chime 2x12",
+  "es": "Chime 2x12"
+ },
+ "Chorus": {
+  "en": "Chorus",
+  "es": "Chorus"
+ },
+ "Chorus líquido do grunge, sobre um limpo.": {
+  "en": "Liquid grunge chorus over a clean tone.",
+  "es": "Chorus líquido de grunge sobre un limpio."
+ },
+ "Church Plate": {
+  "en": "Church Plate",
+  "es": "Church Plate"
+ },
+ "Clean dos anos 80": {
+  "en": "80s clean",
+  "es": "Clean de los 80"
+ },
+ "Clean Twin 2x12": {
+  "en": "Clean Twin 2x12",
+  "es": "Clean Twin 2x12"
+ },
+ "CLIP": {
+  "en": "CLIP",
+  "es": "CLIP"
+ },
+ "Clique para digitar ({0})": {
+  "en": "Click to type ({0})",
+  "es": "Clic para escribir ({0})"
+ },
+ "Colar código": {
+  "en": "Paste code",
+  "es": "Pegar código"
+ },
+ "Colcheia pontuada": {
+  "en": "Dotted eighth",
+  "es": "Corchea con puntillo"
+ },
+ "Com a versão errada, os valores aparecem trocados e salvar grava números sem sentido para o seu pedal. Ao conectar, o app avisa se o pedal se identificar como outra versão.": {
+  "en": "With the wrong version, values show up swapped and saving writes meaningless numbers to your pedal. When you connect, the app warns you if the pedal identifies as another version.",
+  "es": "Con la versión equivocada, los valores aparecen cambiados y guardar escribe números sin sentido en tu pedal. Al conectar, la app avisa si el pedal se identifica como otra versión."
+ },
+ "Compartilhar o preset": {
+  "en": "Share the preset",
+  "es": "Compartir el preset"
+ },
+ "Compressão firme, notas iguais e sustentadas.": {
+  "en": "Firm compression, even, sustained notes.",
+  "es": "Compresión firme, notas parejas y sostenidas."
+ },
+ "Compressão para batida, volume sempre igual.": {
+  "en": "Compression for strumming, always the same volume.",
+  "es": "Compresión para rasgueo, volumen siempre parejo."
+ },
+ "Computador (padrão)": {
+  "en": "Computer (default)",
+  "es": "Computadora (predeterminado)"
+ },
+ "Conectado a um {0}: desconecte para escolher outra versão.": {
+  "en": "Connected to a {0}: disconnect to pick another version.",
+  "es": "Conectado a una {0}: desconecta para elegir otra versión."
+ },
+ "Confirmar": {
+  "en": "Confirm",
+  "es": "Confirmar"
+ },
+ "contando até o próximo compasso…": {
+  "en": "counting to the next bar…",
+  "es": "contando hasta el próximo compás…"
+ },
+ "Copiar diagnóstico": {
+  "en": "Copy diagnostics",
+  "es": "Copiar diagnóstico"
+ },
+ "Copie o texto": {
+  "en": "Copy the text",
+  "es": "Copia el texto"
+ },
+ "corpo do violão (IR)": {
+  "en": "acoustic guitar body (IR)",
+  "es": "cuerpo de guitarra acústica (IR)"
+ },
+ "Corpo gigante: grave que preenche a sala e brilho de cordas. Batida forte de country e sertanejo.": {
+  "en": "Giant body: deep low end that fills the room and string sparkle. Hard country and sertanejo strumming.",
+  "es": "Cuerpo gigante: graves que llenan la sala y brillo de cuerdas. Rasgueo fuerte de country y sertanejo."
+ },
+ "Criar música": {
+  "en": "Create song",
+  "es": "Crear canción"
+ },
+ "crunch e para apertar um amp que já está quente": {
+  "en": "crunch and to tighten up an amp that's already warm",
+  "es": "crunch y para apretar un amp que ya está caliente"
+ },
+ "CUBE Baby AC": {
+  "en": "CUBE Baby AC",
+  "es": "CUBE Baby AC"
+ },
+ "CUVAVE": {
+  "en": "CUVAVE",
+  "es": "CUVAVE"
+ },
+ "Dados do app": {
+  "en": "App data",
+  "es": "Datos de la app"
+ },
+ "Dark Grit": {
+  "en": "Dark Grit",
+  "es": "Dark Grit"
+ },
+ "de 1 a 8 toca uma resposta de caixa (IR) guardada no pedal. Aqui você troca qualquer uma por um arquivo": {
+  "en": "1 to 8 plays a cabinet response (IR) stored on the pedal. Here you can swap any of them for a file",
+  "es": "1 a 8 reproduce una respuesta de gabinete (IR) guardada en el pedal. Aquí puedes cambiar cualquiera por un archivo"
+ },
+ "Deep 2x15": {
+  "en": "Deep 2x15",
+  "es": "Deep 2x15"
+ },
+ "Delay": {
+  "en": "Delay",
+  "es": "Delay"
+ },
+ "DELAY · MOD": {
+  "en": "DELAY · MOD",
+  "es": "DELAY · MOD"
+ },
+ "delay e ambiência": {
+  "en": "delay and ambience",
+  "es": "delay y ambiente"
+ },
+ "Delay longo e reverb grande para ambiências.": {
+  "en": "Long delay and big reverb for ambiences.",
+  "es": "Delay largo y reverb grande para ambientes."
+ },
+ "Delete": {
+  "en": "Delete",
+  "es": "Delete"
+ },
+ "Descartar": {
+  "en": "Discard",
+  "es": "Descartar"
+ },
+ "Desfaz as mudanças ainda não salvas e volta ao que foi lido do pedal (não mexe no pedal)": {
+  "en": "Undoes changes not yet saved and returns to what was read from the pedal (doesn't touch the pedal)",
+  "es": "Deshace los cambios aún no guardados y vuelve a lo leído del pedal (no toca el pedal)"
+ },
+ "Digit": {
+  "en": "Digit",
+  "es": "Digit"
+ },
+ "Digitar valor de {0}": {
+  "en": "Type value for {0}",
+  "es": "Escribir valor de {0}"
+ },
+ "Digite de 0 a {0}.": {
+  "en": "Type 0 to {0}.",
+  "es": "Escribe de 0 a {0}."
+ },
+ "Distância {0}%": {
+  "en": "Distance {0}%",
+  "es": "Distancia {0}%"
+ },
+ "Distorção": {
+  "en": "Distortion",
+  "es": "Distorsión"
+ },
+ "Distorção de Marshall num pedal, rock britânico.": {
+  "en": "Marshall distortion in a pedal, British rock.",
+  "es": "Distorsión de Marshall en un pedal, rock británico."
+ },
+ "Do arquivo entram, sem apagar nada daqui:": {
+  "en": "From the file, these come in without erasing anything here:",
+  "es": "Del archivo entran, sin borrar nada de aquí:"
+ },
+ "Doctor3 B": {
+  "en": "Doctor3 B",
+  "es": "Doctor3 B"
+ },
+ "Doom arrastado": {
+  "en": "Dragging doom",
+  "es": "Doom arrastrado"
+ },
+ "Doze cordas (estilo Taylor 12 cordas)": {
+  "en": "Twelve strings (Taylor 12-string style)",
+  "es": "Doce cuerdas (estilo Taylor de 12 cuerdas)"
+ },
+ "Dread Mogno": {
+  "en": "Dread Mogno",
+  "es": "Dread Mogno"
+ },
+ "Drive dinâmico que responde ao volume da guitarra.": {
+  "en": "Dynamic drive that responds to your guitar's volume.",
+  "es": "Drive dinámico que responde al volumen de la guitarra."
+ },
+ "Dub bem grave": {
+  "en": "Deep dub",
+  "es": "Dub bien grave"
+ },
+ "Eb": {
+  "en": "Eb",
+  "es": "Eb"
+ },
+ "Eco e reverb": {
+  "en": "Echo and reverb",
+  "es": "Eco y reverb"
+ },
+ "editado, não salvo": {
+  "en": "edited, not saved",
+  "es": "editado, sin guardar"
+ },
+ "Editar cenas → Tecla": {
+  "en": "Edit scenes → Key",
+  "es": "Editar escenas → Tecla"
+ },
+ "Editor de timbres da CUBE Baby": {
+  "en": "CUBE Baby tone editor",
+  "es": "Editor de tonos de la CUBE Baby"
+ },
+ "Ensinar ao app quantos ms vale cada passo do TIME no seu pedal": {
+  "en": "Teach the app how many ms each TIME step is worth on your pedal",
+  "es": "Enséñale a la app cuántos ms vale cada paso del TIME en tu pedal"
+ },
+ "Equal": {
+  "en": "Equal",
+  "es": "Equal"
+ },
+ "Equilibrado, grave contido e agudo aberto: o violão do louvor moderno. Um pouco de reverb deixa o dedilhado bonito.": {
+  "en": "Balanced, tight low end and open highs: the modern worship acoustic guitar. A bit of reverb makes fingerpicking sound lovely.",
+  "es": "Equilibrada, graves contenidos y agudos abiertos: la guitarra acústica de alabanza moderna. Un poco de reverb deja bonito el fingerpicking."
+ },
+ "Escolha uma cena": {
+  "en": "Pick a scene",
+  "es": "Elige una escena"
+ },
+ "Escolher da biblioteca…": {
+  "en": "Pick from library…",
+  "es": "Elegir de la biblioteca…"
+ },
+ "espaço vazio": {
+  "en": "empty slot",
+  "es": "espacio vacío"
+ },
+ "Essa tecla não pode ser usada": {
+  "en": "This key can't be used",
+  "es": "Esa tecla no se puede usar"
+ },
+ "este navegador não tem Web MIDI": {
+  "en": "this browser has no Web MIDI",
+  "es": "este navegador no tiene Web MIDI"
+ },
+ "Este navegador não tem Web MIDI. Abra o app no Chrome, Edge, Brave ou Chromium.": {
+  "en": "This browser has no Web MIDI. Open the app in Chrome, Edge, Brave or Chromium.",
+  "es": "Este navegador no tiene Web MIDI. Abre la app en Chrome, Edge, Brave o Chromium."
+ },
+ "estilo compressor de palco": {
+  "en": "stage compressor style",
+  "es": "estilo compresor de escenario"
+ },
+ "estilo Fender Deluxe 5E3 (tweed)": {
+  "en": "Fender Deluxe 5E3 style (tweed)",
+  "es": "estilo Fender Deluxe 5E3 (tweed)"
+ },
+ "estilo Markbass/Aguilar 4x10": {
+  "en": "Markbass/Aguilar 4x10 style",
+  "es": "estilo Markbass/Aguilar 4x10"
+ },
+ "estilo Mesa Rectifier 4x12 (V30)": {
+  "en": "Mesa Rectifier 4x12 (V30) style",
+  "es": "estilo Mesa Rectifier 4x12 (V30)"
+ },
+ "estilo reverb de mola Fender": {
+  "en": "Fender spring reverb style",
+  "es": "estilo reverb de resorte Fender"
+ },
+ "estilo viola caipira brasileira (Rozini)": {
+  "en": "Brazilian viola caipira style (Rozini)",
+  "es": "estilo viola caipira brasileña (Rozini)"
+ },
+ "estilo Yamaha LL6 / FG": {
+  "en": "Yamaha LL6 / FG style",
+  "es": "estilo Yamaha LL6 / FG"
+ },
+ "ex.: Oceans, Hino 15, Abertura": {
+  "en": "e.g.: Oceans, Hymn 15, Intro",
+  "es": "ej.: Oceans, Himno 15, Apertura"
+ },
+ "Exportar dados do app": {
+  "en": "Export app data",
+  "es": "Exportar datos de la app"
+ },
+ "Falha ao salvar: {0}. Nada foi perdido: o backup está na aba Backup.": {
+  "en": "Save failed: {0}. Nothing was lost: the backup is in the Backup tab.",
+  "es": "Error al guardar: {0}. No se perdió nada: el respaldo está en la pestaña Respaldo."
+ },
+ "Fechar o Aurora RIG": {
+  "en": "Close Aurora RIG",
+  "es": "Cerrar Aurora RIG"
+ },
+ "Feito para o palco: grave enxuto, médio cavado e presença. Corta a banda sem microfonia.": {
+  "en": "Built for the stage: tight low end, scooped mids and presence. Cuts through the band without feedback.",
+  "es": "Hecho para el escenario: graves definidos, medios recortados y presencia. Sobresale en la banda sin microfonía."
+ },
+ "Firmware: CUVAVE e M-VAVE usam programas de atualização diferentes, e firmware de outra versão pode travar o pedal. O Aurora RIG não mexe em firmware.": {
+  "en": "Firmware: CUVAVE and M-VAVE use different update programs, and firmware from another version can brick the pedal. Aurora RIG doesn't touch firmware.",
+  "es": "Firmware: CUVAVE y M-VAVE usan programas de actualización distintos, y el firmware de otra versión puede inutilizar el pedal. Aurora RIG no toca el firmware."
+ },
+ "Funk e soul": {
+  "en": "Funk and soul",
+  "es": "Funk y soul"
+ },
+ "Fuzz": {
+  "en": "Fuzz",
+  "es": "Fuzz"
+ },
+ "Fuzz de baixo com muito grave e boost no máximo.": {
+  "en": "Bass fuzz with lots of low end and boost at max.",
+  "es": "Fuzz de bajo con muchos graves y boost al máximo."
+ },
+ "Gab. {0} · {1}": {
+  "en": "Cab {0} · {1}",
+  "es": "Gab. {0} · {1}"
+ },
+ "Gabinete": {
+  "en": "Cabinet",
+  "es": "Gabinete"
+ },
+ "Gabinete {0} do arquivo": {
+  "en": "Cabinet {0} from the file",
+  "es": "Gabinete {0} del archivo"
+ },
+ "Gabinete {0}, {1}": {
+  "en": "Cabinet {0}, {1}",
+  "es": "Gabinete {0}, {1}"
+ },
+ "Gabinete {0}{1}": {
+  "en": "Cabinet {0}{1}",
+  "es": "Gabinete {0}{1}"
+ },
+ "Gabinete de 1 a 8, ou off.": {
+  "en": "Cabinet 1 to 8, or off.",
+  "es": "Gabinete de 1 a 8, o off."
+ },
+ "gabinete precisa ser de 1 a 8": {
+  "en": "cabinet must be 1 to 8",
+  "es": "el gabinete debe ser de 1 a 8"
+ },
+ "Gabinetes com segurança": {
+  "en": "Safe cabinets",
+  "es": "Gabinetes seguros"
+ },
+ "Ganho alto e agudos marcados para metal.": {
+  "en": "High gain and sharp highs for metal.",
+  "es": "Ganancia alta y agudos marcados para metal."
+ },
+ "Graphic Punch": {
+  "en": "Graphic Punch",
+  "es": "Graphic Punch"
+ },
+ "grava em {0}…": {
+  "en": "records to {0}…",
+  "es": "graba en {0}…"
+ },
+ "grava na próxima volta…": {
+  "en": "records on the next loop…",
+  "es": "graba en la próxima vuelta…"
+ },
+ "Gravação incompleta": {
+  "en": "Incomplete recording",
+  "es": "Grabación incompleta"
+ },
+ "Gravador: gravar no take {0}": {
+  "en": "Recorder: record to take {0}",
+  "es": "Grabador: grabar en el take {0}"
+ },
+ "Gravando": {
+  "en": "Recording",
+  "es": "Grabando"
+ },
+ "Gravando no pedal…": {
+  "en": "Recording to the pedal…",
+  "es": "Grabando en el pedal…"
+ },
+ "gravando: toque!": {
+  "en": "recording: play!",
+  "es": "grabando: ¡toca!"
+ },
+ "Gravar em…": {
+  "en": "Record to…",
+  "es": "Grabar en…"
+ },
+ "Gravar os marcados": {
+  "en": "Record selected",
+  "es": "Grabar los marcados"
+ },
+ "Grave encorpado e brilho discreto, som de estúdio.": {
+  "en": "Full-bodied low end and subtle sparkle, studio sound.",
+  "es": "Graves con cuerpo y brillo sutil, sonido de estudio."
+ },
+ "Grave firme, médio na frente e presença.": {
+  "en": "Firm low end, forward mids and presence.",
+  "es": "Graves firmes, medios al frente y presencia."
+ },
+ "grave o mesmo trecho em A e em B": {
+  "en": "record the same part in A and in B",
+  "es": "graba el mismo fragmento en A y en B"
+ },
+ "Grave redondo e vintage de estúdio, Motown.": {
+  "en": "Round, vintage studio bass, Motown.",
+  "es": "Bajo redondo y vintage de estudio, Motown."
+ },
+ "Graves secos e definidos para afinações baixas, médio-agudo cortante.": {
+  "en": "Tight, defined lows for low tunings, cutting upper mids.",
+  "es": "Graves secos y definidos para afinaciones bajas, medios-agudos cortantes."
+ },
+ "Guardar na biblioteca": {
+  "en": "Save to library",
+  "es": "Guardar en la biblioteca"
+ },
+ "Hard rock": {
+  "en": "Hard rock",
+  "es": "Hard rock"
+ },
+ "Hi-Fi Pre": {
+  "en": "Hi-Fi Pre",
+  "es": "Hi-Fi Pre"
+ },
+ "Holy Hall": {
+  "en": "Holy Hall",
+  "es": "Holy Hall"
+ },
+ "Humbucker na ponte e no braço.": {
+  "en": "Humbucker in the bridge and neck positions.",
+  "es": "Humbucker en el puente y en el mástil."
+ },
+ "Importar dados do app?": {
+  "en": "Import app data?",
+  "es": "¿Importar datos de la app?"
+ },
+ "Indie jangle com chorus": {
+  "en": "Indie jangle with chorus",
+  "es": "Indie jangle con chorus"
+ },
+ "Instrumento": {
+  "en": "Instrument",
+  "es": "Instrumento"
+ },
+ "IR Cab e Reverb": {
+  "en": "IR Cab and Reverb",
+  "es": "IR Cab y Reverb"
+ },
+ "já toca no pedal, mas só fica até ele ser desligado.": {
+  "en": "already plays on the pedal, but only until it's turned off.",
+  "es": "ya suena en el pedal, pero solo hasta que se apague."
+ },
+ "janela do app": {
+  "en": "app window",
+  "es": "ventana de la app"
+ },
+ "Japonês brilhante (estilo Yamaha LL6)": {
+  "en": "Bright Japanese (Yamaha LL6 style)",
+  "es": "Japonesa brillante (estilo Yamaha LL6)"
+ },
+ "Jazz quente de hollow": {
+  "en": "Warm hollowbody jazz",
+  "es": "Jazz cálido de hollow"
+ },
+ "Lá": {
+  "en": "A",
+  "es": "La"
+ },
+ "Lá♭": {
+  "en": "A♭",
+  "es": "La♭"
+ },
+ "Lê agora do pedal os presets e os 8 gabinetes e baixa num arquivo seu. Faça antes de trocar IR.": {
+  "en": "Reads the presets and 8 cabinets from the pedal now and downloads them to your own file. Do this before swapping IRs.",
+  "es": "Lee ahora los presets y los 8 gabinetes del pedal y los descarga en un archivo tuyo. Hazlo antes de cambiar IRs."
+ },
+ "leitura veio com {0} bytes em vez de {1}": {
+  "en": "read came back with {0} bytes instead of {1}",
+  "es": "la lectura llegó con {0} bytes en vez de {1}"
+ },
+ "Ler do pedal": {
+  "en": "Read from pedal",
+  "es": "Leer del pedal"
+ },
+ "Levar junto a pedaleira montada": {
+  "en": "Bring the built pedalboard along",
+  "es": "Llevar también la pedalera armada"
+ },
+ "Ligue no USB: o app conecta sozinho": {
+  "en": "Plug in the USB: the app connects by itself",
+  "es": "Conecta el USB: la app se conecta sola"
+ },
+ "Limpar busca e filtro": {
+  "en": "Clear search and filter",
+  "es": "Borrar búsqueda y filtro"
+ },
+ "Limpo cristalino e brilhante, grave mais solto (caixa aberta). Ótimo com reverb.": {
+  "en": "Crystal-clear, bright clean with looser lows (open back). Great with reverb.",
+  "es": "Limpio cristalino y brillante, graves más sueltos (caja abierta). Genial con reverb."
+ },
+ "Looper: gravar": {
+  "en": "Looper: record",
+  "es": "Looper: grabar"
+ },
+ "Maior": {
+  "en": "Major",
+  "es": "Mayor"
+ },
+ "mais longe = mais baixo (os de fábrica ficam entre 52% e 80%). Use “Ouvir” antes de gravar.": {
+  "en": "farther = quieter (factory ones sit between 52% and 80%). Use “Listen” before recording.",
+  "es": "más lejos = más bajo (los de fábrica van entre 52% y 80%). Usa “Escuchar” antes de grabar."
+ },
+ "Mandar os do app": {
+  "en": "Send the app's",
+  "es": "Enviar los de la app"
+ },
+ "Marca o fim do trecho e começa a repetir": {
+  "en": "Marks the end of the part and starts repeating",
+  "es": "Marca el fin del fragmento y empieza a repetir"
+ },
+ "médio": {
+  "en": "mid",
+  "es": "medio"
+ },
+ "médio cavado": {
+  "en": "scooped mids",
+  "es": "medios recortados"
+ },
+ "Médio-agudo cintilante dos pares de cordas: ponteado de sertanejo raiz e moda de viola.": {
+  "en": "Shimmering upper mids of the string pairs: traditional sertanejo picking and moda de viola.",
+  "es": "Medios-agudos brillantes de los pares de cuerdas: punteo de sertanejo raíz y moda de viola."
+ },
+ "Meio-termo entre vintage e moderno, equilibrado. Funciona com quase tudo.": {
+  "en": "Middle ground between vintage and modern, balanced. Works with almost anything.",
+  "es": "Punto medio entre vintage y moderno, equilibrado. Funciona con casi todo."
+ },
+ "Metal moderno": {
+  "en": "Modern metal",
+  "es": "Metal moderno"
+ },
+ "Meu gabinete {0}": {
+  "en": "My cabinet {0}",
+  "es": "Mi gabinete {0}"
+ },
+ "Mexer num knob": {
+  "en": "Move a knob",
+  "es": "Mover un knob"
+ },
+ "Mid": {
+  "en": "Mid",
+  "es": "Mid"
+ },
+ "Minus": {
+  "en": "Minus",
+  "es": "Minus"
+ },
+ "MIX no mínimo: o pedal desliga o DELAY, mesmo com o bloco DELAY · MOD ligado.": {
+  "en": "MIX at minimum: the pedal turns DELAY off, even with the DELAY · MOD block on.",
+  "es": "MIX al mínimo: el pedal apaga el DELAY, aunque el bloque DELAY · MOD esté encendido."
+ },
+ "Modern Scoop": {
+  "en": "Modern Scoop",
+  "es": "Modern Scoop"
+ },
+ "Modo simulação": {
+  "en": "Simulation mode",
+  "es": "Modo simulación"
+ },
+ "modulação": {
+  "en": "modulation",
+  "es": "modulación"
+ },
+ "Monte o seu palco": {
+  "en": "Build your stage",
+  "es": "Arma tu escenario"
+ },
+ "Mostra o que muda e põe no editor; só vai para o pedal com “Salvar no pedal”": {
+  "en": "Shows what changes and puts it in the editor; it only goes to the pedal with “Save to pedal”",
+  "es": "Muestra qué cambia y lo pone en el editor; solo va al pedal con “Guardar en el pedal”"
+ },
+ "MPB e bossa": {
+  "en": "MPB and bossa",
+  "es": "MPB y bossa"
+ },
+ "Mr Smith Dist": {
+  "en": "Mr Smith Dist",
+  "es": "Mr Smith Dist"
+ },
+ "Música anterior:": {
+  "en": "Previous song:",
+  "es": "Canción anterior:"
+ },
+ "na base": {
+  "en": "at the base",
+  "es": "en la base"
+ },
+ "na entrada do amplificador (ou no retorno do loop de efeitos) com o volume": {
+  "en": "at the amp input (or the effects loop return) with the volume",
+  "es": "en la entrada del amplificador (o en el retorno del loop de efectos) con el volumen"
+ },
+ "Nada muda: {0} e o editor já são iguais.": {
+  "en": "Nothing changes: {0} and the editor are already the same.",
+  "es": "No cambia nada: {0} y el editor ya son iguales."
+ },
+ "Nada para refazer.": {
+  "en": "Nothing to redo.",
+  "es": "Nada que rehacer."
+ },
+ "não desligue o cabo USB": {
+  "en": "don't unplug the USB cable",
+  "es": "no desconectes el cable USB"
+ },
+ "Não desligue o cabo USB nem o pedal até terminar.": {
+  "en": "Don't unplug the USB cable or the pedal until it's done.",
+  "es": "No desconectes el cable USB ni el pedal hasta terminar."
+ },
+ "Não deu para usar essa saída: {0}. O pad volta para o computador.": {
+  "en": "Couldn't use that output: {0}. The pad goes back to the computer.",
+  "es": "No se pudo usar esa salida: {0}. El pad vuelve a la computadora."
+ },
+ "Não fiz o backup completo: {0}.": {
+  "en": "Full backup not made: {0}.",
+  "es": "No se hizo el respaldo completo: {0}."
+ },
+ "não informado": {
+  "en": "not reported",
+  "es": "no informado"
+ },
+ "Não precisa de Les Paul. Numa Strato, feche um pouco o tone da guitarra: menos agudo antes do ganho dá aquele solo cantado, quase de violino. Depois do ganho, devolva a definição dos agudos.": {
+  "en": "You don't need a Les Paul. On a Strat, close the guitar's tone knob a bit: less treble before the gain gives that singing, almost violin-like solo. After the gain, bring the treble definition back.",
+  "es": "No necesitas una Les Paul. En una Strato, cierra un poco el tone de la guitarra: menos agudos antes de la ganancia dan ese solo cantado, casi de violín. Después de la ganancia, devuelve la definición de los agudos."
+ },
+ "Nenhuma porta MIDI encontrada. Ligue o pedal no USB.": {
+  "en": "No MIDI port found. Plug the pedal into the USB.",
+  "es": "No se encontró ningún puerto MIDI. Conecta el pedal al USB."
+ },
+ "no app está diferente do que está": {
+  "en": "in the app differs from what's",
+  "es": "en la app es distinto de lo que está"
+ },
+ "no app estão diferentes dos que estão": {
+  "en": "in the app differ from what's",
+  "es": "en la app son distintos de los que están"
+ },
+ "no Gab. {0}": {
+  "en": "in Cab {0}",
+  "es": "en el Gab. {0}"
+ },
+ "no Palco).": {
+  "en": "in Stage).",
+  "es": "en Escenario)."
+ },
+ "no pedal": {
+  "en": "on the pedal",
+  "es": "en el pedal"
+ },
+ "No Preset {0}:": {
+  "en": "In Preset {0}:",
+  "es": "En el Preset {0}:"
+ },
+ "Nome": {
+  "en": "Name",
+  "es": "Nombre"
+ },
+ "nome do amp ou 1–9": {
+  "en": "amp name or 1–9",
+  "es": "nombre del amp o 1–9"
+ },
+ "Nota {0}": {
+  "en": "Note {0}",
+  "es": "Nota {0}"
+ },
+ "Notas separadas e equilibradas: o melhor para fingerstyle. Compressão baixa preserva a dinâmica do dedo.": {
+  "en": "Separate, balanced notes: best for fingerstyle. Low compression preserves finger dynamics.",
+  "es": "Notas separadas y equilibradas: lo mejor para fingerstyle. La compresión baja conserva la dinámica del dedo."
+ },
+ "O aparelho não informou a versão.": {
+  "en": "The device didn't report its version.",
+  "es": "El aparato no informó la versión."
+ },
+ "O app ainda não sabe quantos milissegundos vale cada passo do": {
+  "en": "The app doesn't yet know how many milliseconds each step of",
+  "es": "La app aún no sabe cuántos milisegundos vale cada paso del"
+ },
+ "O app não conseguiu copiar sozinho. Selecione tudo e copie:": {
+  "en": "The app couldn't copy by itself. Select all and copy:",
+  "es": "La app no pudo copiar sola. Selecciona todo y copia:"
+ },
+ "o arquivo foi feito no Simular: as IRs dele não são do pedal": {
+  "en": "the file was made in Simulate: its IRs aren't from the pedal",
+  "es": "el archivo se hizo en Simular: sus IRs no son del pedal"
+ },
+ "o banco do arquivo está incompleto ou com valores inválidos": {
+  "en": "the file's bank is incomplete or has invalid values",
+  "es": "el banco del archivo está incompleto o tiene valores inválidos"
+ },
+ "o código está cortado ou foi alterado": {
+  "en": "the code is cut off or was altered",
+  "es": "el código está cortado o fue alterado"
+ },
+ "o código não é de um timbre que esta versão do app entenda": {
+  "en": "the code isn't for a tone this app version understands",
+  "es": "el código no es de un tono que esta versión de la app entienda"
+ },
+ "O Gabinete {0} mudou fora do app": {
+  "en": "Cabinet {0} changed outside the app",
+  "es": "El Gabinete {0} cambió fuera de la app"
+ },
+ "o original fica guardado no app para restaurar": {
+  "en": "the original is kept in the app to restore",
+  "es": "el original queda guardado en la app para restaurar"
+ },
+ "O pedal {0}": {
+  "en": "The {0} pedal",
+  "es": "El pedal {0}"
+ },
+ "o pedal não apagou o gabinete; nada foi gravado": {
+  "en": "the pedal didn't erase the cabinet; nothing was recorded",
+  "es": "el pedal no borró el gabinete; no se grabó nada"
+ },
+ "o pedal não respondeu ({0})": {
+  "en": "the pedal didn't respond ({0})",
+  "es": "el pedal no respondió ({0})"
+ },
+ "O pedal usa os primeiros 10,7 ms da IR (512 amostras a 48 kHz). IRs mais longas são cortadas com um final suave; o volume é ajustado pelo pico, como no CubeSuite.": {
+  "en": "The pedal uses the first 10.7 ms of the IR (512 samples at 48 kHz). Longer IRs are cut off with a soft fade-out; volume is adjusted by peak, as in CubeSuite.",
+  "es": "El pedal usa los primeros 10,7 ms de la IR (512 muestras a 48 kHz). Las IRs más largas se cortan con un final suave; el volumen se ajusta por el pico, como en CubeSuite."
+ },
+ "o que voltou do pedal não é igual ao que foi gravado": {
+  "en": "what came back from the pedal isn't the same as what was recorded",
+  "es": "lo que volvió del pedal no es igual a lo que se grabó"
+ },
+ "O som atual do Preset {0}": {
+  "en": "Current sound of Preset {0}",
+  "es": "El sonido actual del Preset {0}"
+ },
+ "O take chegou ao limite de {0} s e foi guardado.": {
+  "en": "The take hit the {0} s limit and was saved.",
+  "es": "El take llegó al límite de {0} s y se guardó."
+ },
+ "O TONE do pedal já vem um pouco fechado. Se o som ficar abafado, abra o TONE e feche o da guitarra.": {
+  "en": "The pedal's TONE already comes a bit closed. If the sound gets muddy, open TONE and close the guitar's.",
+  "es": "El TONE del pedal ya viene algo cerrado. Si el sonido queda apagado, abre el TONE y cierra el de la guitarra."
+ },
+ "Off": {
+  "en": "Off",
+  "es": "Off"
+ },
+ "Ombro Caído": {
+  "en": "Ombro Caído",
+  "es": "Ombro Caído"
+ },
+ "Open G": {
+  "en": "Open G",
+  "es": "Open G"
+ },
+ "Orange Box 4x12": {
+  "en": "Orange Box 4x12",
+  "es": "Orange Box 4x12"
+ },
+ "Os de fábrica seguem o manual do fabricante.": {
+  "en": "The factory ones follow the manufacturer's manual.",
+  "es": "Los de fábrica siguen el manual del fabricante."
+ },
+ "Os presets": {
+  "en": "The presets",
+  "es": "Los presets"
+ },
+ "Os presets de fábrica do {0} ainda não são conhecidos": {
+  "en": "The factory presets of the {0} aren't known yet",
+  "es": "Los presets de fábrica de la {0} aún no se conocen"
+ },
+ "Os três blocos estão desligados: sai o som do instrumento quase limpo, sem amp nem gabinete.": {
+  "en": "All three blocks are off: you get the instrument's nearly clean sound, with no amp or cabinet.",
+  "es": "Los tres bloques están apagados: sale el sonido casi limpio del instrumento, sin amp ni gabinete."
+ },
+ "Outros": {
+  "en": "Others",
+  "es": "Otros"
+ },
+ "Ouve o trecho marcado (ou 30 s a partir de onde está) e sugere gabinete, EQ e drive": {
+  "en": "Listens to the marked part (or 30 s from where you are) and suggests cabinet, EQ and drive",
+  "es": "Escucha el fragmento marcado (o 30 s desde donde estás) y sugiere gabinete, EQ y drive"
+ },
+ "Ouvir a nova de novo": {
+  "en": "Listen to the new one again",
+  "es": "Escuchar la nueva otra vez"
+ },
+ "Overdrive": {
+  "en": "Overdrive",
+  "es": "Overdrive"
+ },
+ "Overdrive de médios": {
+  "en": "Mid overdrive",
+  "es": "Overdrive de medios"
+ },
+ "PAD": {
+  "en": "PAD",
+  "es": "PAD"
+ },
+ "Pad saindo no som do computador.": {
+  "en": "Pad playing through the computer's sound.",
+  "es": "Pad sonando por el sonido de la computadora."
+ },
+ "Padrão 4 cordas (E A D G)": {
+  "en": "Standard 4 strings (E A D G)",
+  "es": "Estándar de 4 cuerdas (E A D G)"
+ },
+ "Palco Cutaway": {
+  "en": "Palco Cutaway",
+  "es": "Palco Cutaway"
+ },
+ "para “{0}”": {
+  "en": "for “{0}”",
+  "es": "para “{0}”"
+ },
+ "Para chegar mais perto, grave o corpo “Clássico de Nylon” da Base de violões (aba Gabinetes) num gabinete e use-o neste timbre.": {
+  "en": "To get closer, record the “Nylon Classical” body from the Acoustic body library (Cabinets tab) to a cabinet and use it in this tone.",
+  "es": "Para acercarte más, graba el cuerpo “Clásico de Nylon” de la Base de guitarras acústicas (pestaña Gabinetes) en un gabinete y úsalo en este tono."
+ },
+ "Para chegar mais perto, grave o corpo “Folk OM” da Base de violões (aba Gabinetes) num gabinete e use-o neste timbre.": {
+  "en": "To get closer, record the “Folk OM” body from the Acoustic body library (Cabinets tab) to a cabinet and use it in this tone.",
+  "es": "Para acercarte más, graba el cuerpo “Folk OM” de la Base de guitarras acústicas (pestaña Gabinetes) en un gabinete y úsalo en este tono."
+ },
+ "Para chegar mais perto, grave o corpo “Ombro Caído” da Base de violões (aba Gabinetes) num gabinete e use-o neste timbre.": {
+  "en": "To get closer, record the “Ombro Caído” body from the Acoustic body library (Cabinets tab) to a cabinet and use it in this tone.",
+  "es": "Para acercarte más, graba el cuerpo “Ombro Caído” de la Base de guitarras acústicas (pestaña Gabinetes) en un gabinete y úsalo en este tono."
+ },
+ "Para chegar mais perto, grave o corpo “Viola Caipira” da Base de violões (aba Gabinetes) num gabinete e use-o neste timbre.": {
+  "en": "To get closer, record the “Viola Caipira” body from the Acoustic body library (Cabinets tab) to a cabinet and use it in this tone.",
+  "es": "Para acercarte más, graba el cuerpo “Viola Caipira” de la Base de guitarras acústicas (pestaña Gabinetes) en un gabinete y úsalo en este tono."
+ },
+ "PARADO": {
+  "en": "STOPPED",
+  "es": "DETENIDO"
+ },
+ "parado: o andamento mudou": {
+  "en": "stopped: the tempo changed",
+  "es": "detenido: el tempo cambió"
+ },
+ "Parlor": {
+  "en": "Parlor",
+  "es": "Parlor"
+ },
+ "PAUSADO": {
+  "en": "PAUSED",
+  "es": "PAUSADO"
+ },
+ "Pedais clássicos do baixo": {
+  "en": "Classic bass pedals",
+  "es": "Pedales clásicos de bajo"
+ },
+ "Pedal {0} ligado": {
+  "en": "Pedal {0} on",
+  "es": "Pedal {0} encendido"
+ },
+ "Pedal desconectado.": {
+  "en": "Pedal disconnected.",
+  "es": "Pedal desconectado."
+ },
+ "Pedal MIDI de pé": {
+  "en": "MIDI foot pedal",
+  "es": "Pedal MIDI de pie"
+ },
+ "Pedal não conectado.": {
+  "en": "Pedal not connected.",
+  "es": "Pedal no conectado."
+ },
+ "Pedaleira": {
+  "en": "Pedalboard",
+  "es": "Pedalera"
+ },
+ "Pedaleira do Preset {0} esvaziada. O som do preset não mudou.": {
+  "en": "Pedalboard of Preset {0} cleared. The preset's sound didn't change.",
+  "es": "Pedalera del Preset {0} vaciada. El sonido del preset no cambió."
+ },
+ "Pequena e articulada: ensaio, igreja e palco pequeno. Médios limpos.": {
+  "en": "Small and articulate: practice, church and small stages. Clean mids.",
+  "es": "Pequeña y articulada: ensayo, iglesia y escenario pequeño. Medios limpios."
+ },
+ "perto do som dele, ou arraste para a pedaleira acima para combinar. É uma aproximação feita com os blocos da CUBE, não o circuito original.": {
+  "en": "close to its sound, or drag to the pedalboard above to combine. It's an approximation built with the CUBE's blocks, not the original circuit.",
+  "es": "cerca de su sonido, o arrastra a la pedalera de arriba para combinar. Es una aproximación hecha con los bloques de la CUBE, no el circuito original."
+ },
+ "Pise no footswitch (clique) para ligar ou desligar o bloco. A ordem é a do próprio pedal: o hardware da CUBE Baby não deixa trocar.": {
+  "en": "Step on the footswitch (click) to turn the block on or off. The order is the pedal's own: the CUBE Baby hardware doesn't let you change it.",
+  "es": "Pisa el footswitch (clic) para encender o apagar el bloque. El orden es el del propio pedal: el hardware de la CUBE Baby no permite cambiarlo."
+ },
+ "Pode colar a mensagem inteira: o app acha o código dentro dela.": {
+  "en": "You can paste the whole message: the app finds the code inside it.",
+  "es": "Puedes pegar el mensaje completo: la app encuentra el código dentro."
+ },
+ "Pop crunch de refrão": {
+  "en": "Chorus pop crunch",
+  "es": "Pop crunch de estribillo"
+ },
+ "Posição na música": {
+  "en": "Position in song",
+  "es": "Posición en la canción"
+ },
+ "Posição no repertório": {
+  "en": "Position in setlist",
+  "es": "Posición en el repertorio"
+ },
+ "Pré ativo: grave fundo e agudo aberto, som de baixo moderno.": {
+  "en": "Active preamp: deep lows and open highs, modern bass sound.",
+  "es": "Previo activo: graves profundos y agudos abiertos, sonido de bajo moderno."
+ },
+ "Pré de estúdio: grave redondo e agudo macio.": {
+  "en": "Studio preamp: round lows and soft highs.",
+  "es": "Previo de estudio: graves redondos y agudos suaves."
+ },
+ "Preparo": {
+  "en": "Setup",
+  "es": "Preparación"
+ },
+ "Preset {0} · {1}": {
+  "en": "Preset {0} · {1}",
+  "es": "Preset {0} · {1}"
+ },
+ "Preset {0} copiado para o {1}. Salve no pedal para manter.": {
+  "en": "Preset {0} copied to {1}. Save to pedal to keep it.",
+  "es": "Preset {0} copiado al {1}. Guarda en el pedal para conservarlo."
+ },
+ "Preset A": {
+  "en": "Preset A",
+  "es": "Preset A"
+ },
+ "Presets A, B, C e os 8 gabinetes num arquivo só": {
+  "en": "Presets A, B, C and the 8 cabinets in a single file",
+  "es": "Presets A, B, C y los 8 gabinetes en un solo archivo"
+ },
+ "procurando o pedal na porta MIDI": {
+  "en": "looking for the pedal on the MIDI port",
+  "es": "buscando el pedal en el puerto MIDI"
+ },
+ "Proteja os ouvidos: a varredura passa por todas as frequências. Comece baixo e suba se a captura sair fraca.": {
+  "en": "Protect your ears: the sweep passes through all frequencies. Start low and raise it if the capture comes out weak.",
+  "es": "Protege tus oídos: el barrido pasa por todas las frecuencias. Empieza bajo y sube si la captura sale débil."
+ },
+ "Que backup usar?": {
+  "en": "Which backup to use?",
+  "es": "¿Qué respaldo usar?"
+ },
+ "Quente e amadeirado, agudo redondo. Perfeito para acompanhar voz sem brigar com ela.": {
+  "en": "Warm and woody, round highs. Perfect for accompanying vocals without fighting them.",
+  "es": "Cálida y amaderada, agudos redondos. Perfecta para acompañar la voz sin pelear con ella."
+ },
+ "Refazer (⌘⇧Z)": {
+  "en": "Redo (⌘⇧Z)",
+  "es": "Rehacer (⌘⇧Z)"
+ },
+ "reflexões curtas da sala perto do gabinete: o som fica menos “colado” no alto-falante": {
+  "en": "short room reflections near the cabinet: the sound feels less “stuck” to the speaker",
+  "es": "reflexiones cortas de la sala cerca del gabinete: el sonido queda menos “pegado” al altavoz"
+ },
+ "Reset do Volume: volta ao padrão": {
+  "en": "Volume reset: back to default",
+  "es": "Reiniciar Volumen: vuelve al valor por defecto"
+ },
+ "Restaurar {0} gabinetes?": {
+  "en": "Restore {0} cabinets?",
+  "es": "¿Restaurar {0} gabinetes?"
+ },
+ "Restaurar o original": {
+  "en": "Restore the original",
+  "es": "Restaurar el original"
+ },
+ "Restaurar os originais": {
+  "en": "Restore the originals",
+  "es": "Restaurar los originales"
+ },
+ "Reverb grande de sala sobre um limpo.": {
+  "en": "Big room reverb over a clean tone.",
+  "es": "Reverb grande de sala sobre un limpio."
+ },
+ "Rock clássico": {
+  "en": "Classic rock",
+  "es": "Rock clásico"
+ },
+ "rock, solo": {
+  "en": "rock, solo",
+  "es": "rock, solo"
+ },
+ "saída de fone do computador": {
+  "en": "computer headphone output",
+  "es": "salida de auriculares de la computadora"
+ },
+ "Saiu a versão {0} do Aurora RIG (a sua é a {1}).": {
+  "en": "Aurora RIG version {0} is out (yours is {1}).",
+  "es": "Salió la versión {0} de Aurora RIG (la tuya es la {1})."
+ },
+ "Salvar no pedal": {
+  "en": "Save to pedal",
+  "es": "Guardar en el pedal"
+ },
+ "Segundo o manual do fabricante": {
+  "en": "According to the manufacturer's manual",
+  "es": "Según el manual del fabricante"
+ },
+ "Sem acesso ao MIDI: {0}.": {
+  "en": "No MIDI access: {0}.",
+  "es": "Sin acceso a MIDI: {0}."
+ },
+ "SEM CENAS": {
+  "en": "NO SCENES",
+  "es": "SIN ESCENAS"
+ },
+ "sem cutaway": {
+  "en": "no cutaway",
+  "es": "sin cutaway"
+ },
+ "Sem gabinete": {
+  "en": "No cabinet",
+  "es": "Sin gabinete"
+ },
+ "Sem nada aprendido,": {
+  "en": "With nothing learned,",
+  "es": "Sin nada aprendido,"
+ },
+ "sem resposta": {
+  "en": "no response",
+  "es": "sin respuesta"
+ },
+ "Sem silêncio no início.": {
+  "en": "No silence at the start.",
+  "es": "Sin silencio al inicio."
+ },
+ "Sem trecho": {
+  "en": "No part",
+  "es": "Sin fragmento"
+ },
+ "Serra sueca: muito ganho, graves e agudos no talo.": {
+  "en": "Swedish buzzsaw: lots of gain, lows and highs maxed.",
+  "es": "Sierra sueca: mucha ganancia, graves y agudos al tope."
+ },
+ "Serve Program Change, Control Change (CC) ou nota.": {
+  "en": "Works with Program Change, Control Change (CC) or note.",
+  "es": "Sirve Program Change, Control Change (CC) o nota."
+ },
+ "Shittcow Dist": {
+  "en": "Shittcow Dist",
+  "es": "Shittcow Dist"
+ },
+ "sim read {0}+{1}": {
+  "en": "sim read {0}+{1}",
+  "es": "sim read {0}+{1}"
+ },
+ "simulação": {
+  "en": "simulation",
+  "es": "simulación"
+ },
+ "SIMULADOR": {
+  "en": "SIMULATOR",
+  "es": "SIMULADOR"
+ },
+ "Single coil na ponte.": {
+  "en": "Single coil in the bridge position.",
+  "es": "Single coil en el puente."
+ },
+ "Sistema: {0} · {1}": {
+  "en": "System: {0} · {1}",
+  "es": "Sistema: {0} · {1}"
+ },
+ "Slap Tape": {
+  "en": "Slap Tape",
+  "es": "Slap Tape"
+ },
+ "Small Room": {
+  "en": "Small Room",
+  "es": "Small Room"
+ },
+ "SOBREPONDO": {
+  "en": "OVERDUB",
+  "es": "SOBREGRABANDO"
+ },
+ "Som": {
+  "en": "Sound",
+  "es": "Sonido"
+ },
+ "Som de estúdio, fiel ao instrumento, com brilho de tweeter. Jazz e fretless.": {
+  "en": "Studio sound, true to the instrument, with tweeter sparkle. Jazz and fretless.",
+  "es": "Sonido de estudio, fiel al instrumento, con brillo de tweeter. Jazz y fretless."
+ },
+ "Spring Tank": {
+  "en": "Spring Tank",
+  "es": "Spring Tank"
+ },
+ "Studio 1x12": {
+  "en": "Studio 1x12",
+  "es": "Studio 1x12"
+ },
+ "Super Jumbo": {
+  "en": "Super Jumbo",
+  "es": "Super Jumbo"
+ },
+ "Tab": {
+  "en": "Tab",
+  "es": "Tab"
+ },
+ "Take A": {
+  "en": "Take A",
+  "es": "Take A"
+ },
+ "tamanho {0} ≠ {1}": {
+  "en": "size {0} ≠ {1}",
+  "es": "tamaño {0} ≠ {1}"
+ },
+ "tampo de abeto, fundo de fibra arredondado": {
+  "en": "spruce top, rounded fiber back",
+  "es": "tapa de abeto, fondo de fibra redondeado"
+ },
+ "tampo e fundo de mogno": {
+  "en": "mahogany top and back",
+  "es": "tapa y fondo de caoba"
+ },
+ "Tecla de anterior:": {
+  "en": "Previous key:",
+  "es": "Tecla de anterior:"
+ },
+ "Tente outra palavra (nome, estilo como “Klon” ou tipo como “fuzz”) ou mostre todos.": {
+  "en": "Try another word (name, style like “Klon” or type like “fuzz”) or show all.",
+  "es": "Prueba otra palabra (nombre, estilo como “Klon” o tipo como “fuzz”) o muestra todos."
+ },
+ "Timbres do app enviados ao vivo. Clique em “Salvar no pedal” para gravar.": {
+  "en": "App tones sent live. Click “Save to pedal” to record them.",
+  "es": "Tonos de la app enviados en vivo. Haz clic en “Guardar en el pedal” para grabarlos."
+ },
+ "tipo 12\" neodímio": {
+  "en": "12\" neodymium type",
+  "es": "tipo 12\" neodimio"
+ },
+ "tipo Greenback + V30": {
+  "en": "Greenback + V30 type",
+  "es": "tipo Greenback + V30"
+ },
+ "Tirar a chave de {0}": {
+  "en": "Remove the key from {0}",
+  "es": "Quitar la tecla de {0}"
+ },
+ "Tocando {0} no pedal, sem gravar. Girar o IR CAB ou voltar volta ao gabinete gravado.": {
+  "en": "Playing {0} on the pedal, without recording. Turning IR CAB or going back returns to the recorded cabinet.",
+  "es": "Sonando {0} en el pedal, sin grabar. Girar el IR CAB o volver regresa al gabinete grabado."
+ },
+ "Tocar o CLICK": {
+  "en": "Play the CLICK",
+  "es": "Tocar el CLICK"
+ },
+ "TONE": {
+  "en": "TONE",
+  "es": "TONE"
+ },
+ "Toque em Usar para ouvir.": {
+  "en": "Tap Use to listen.",
+  "es": "Toca Usar para escuchar."
+ },
+ "traz o que está gravado.": {
+  "en": "brings what's recorded.",
+  "es": "trae lo que está grabado."
+ },
+ "Treble": {
+  "en": "Treble",
+  "es": "Treble"
+ },
+ "Trecho de {0}{1}. Som": {
+  "en": "Part of {0}{1}. Sound",
+  "es": "Fragmento de {0}{1}. Sonido"
+ },
+ "Troca entre A e B sem parar a reprodução": {
+  "en": "Switch between A and B without stopping playback",
+  "es": "Alterna entre A y B sin parar la reproducción"
+ },
+ "Trocar {0}": {
+  "en": "Swap {0}",
+  "es": "Cambiar {0}"
+ },
+ "Trocar a tecla que avança uma música": {
+  "en": "Change the key that advances a song",
+  "es": "Cambiar la tecla que avanza una canción"
+ },
+ "Trocar de lugar": {
+  "en": "Swap places",
+  "es": "Cambiar de lugar"
+ },
+ "TUNE": {
+  "en": "TUNE",
+  "es": "TUNE"
+ },
+ "Twin 2x12": {
+  "en": "Twin 2x12",
+  "es": "Twin 2x12"
+ },
+ "TYPE": {
+  "en": "TYPE",
+  "es": "TYPE"
+ },
+ "Um compressor depois do amp deixa você controlar o drive pelo volume da guitarra e a força da palheta, sem o volume geral mudar na mix.": {
+  "en": "A compressor after the amp lets you control drive with your guitar's volume and pick strength, without the overall volume changing in the mix.",
+  "es": "Un compresor después del amp te deja controlar el drive con el volumen de la guitarra y la fuerza de la púa, sin que cambie el volumen general en la mezcla."
+ },
+ "US Gold 100 Clean": {
+  "en": "US Gold 100 Clean",
+  "es": "US Gold 100 Clean"
+ },
+ "Usar “{0}” no preset {1}": {
+  "en": "Use “{0}” in preset {1}",
+  "es": "Usar “{0}” en el preset {1}"
+ },
+ "Usar agora": {
+  "en": "Use now",
+  "es": "Usar ahora"
+ },
+ "Usar assim mesmo": {
+  "en": "Use anyway",
+  "es": "Usar de todos modos"
+ },
+ "Usar o Gabinete {0} no Preset {1}": {
+  "en": "Use Cabinet {0} in Preset {1}",
+  "es": "Usar el Gabinete {0} en el Preset {1}"
+ },
+ "Usar só o do pedal": {
+  "en": "Use only the pedal's",
+  "es": "Usar solo el del pedal"
+ },
+ "Valve Bass": {
+  "en": "Valve Bass",
+  "es": "Valve Bass"
+ },
+ "VAZIO": {
+  "en": "EMPTY",
+  "es": "VACÍO"
+ },
+ "vazio: amp limpo": {
+  "en": "empty: clean amp",
+  "es": "vacío: amp limpio"
+ },
+ "versão {0}, chip {1}, gabinetes em {2}": {
+  "en": "version {0}, chip {1}, cabinets in {2}",
+  "es": "versión {0}, chip {1}, gabinetes en {2}"
+ },
+ "versátil": {
+  "en": "versatile",
+  "es": "versátil"
+ },
+ "Vintage 4x12": {
+  "en": "Vintage 4x12",
+  "es": "Vintage 4x12"
+ },
+ "Viola": {
+  "en": "Viola",
+  "es": "Viola"
+ },
+ "Violão com captador piezo ligado direto na CUBE.": {
+  "en": "Acoustic guitar with a piezo pickup plugged straight into the CUBE.",
+  "es": "Guitarra acústica con pastilla piezo conectada directo a la CUBE."
+ },
+ "volta ao último que foi lido, sem mexer no pedal.": {
+  "en": "goes back to the last one read, without touching the pedal.",
+  "es": "vuelve al último leído, sin tocar el pedal."
+ },
+ "Voltar": {
+  "en": "Back",
+  "es": "Volver"
+ },
+ "Voltou ao que está gravado no pedal.": {
+  "en": "Back to what's recorded on the pedal.",
+  "es": "Volvió a lo que está grabado en el pedal."
+ },
+ "Wah": {
+  "en": "Wah",
+  "es": "Wah"
+ },
+ "WAV sem os blocos fmt/data": {
+  "en": "WAV without the fmt/data blocks",
+  "es": "WAV sin los bloques fmt/data"
+ },
+ "White Echo": {
+  "en": "White Echo",
+  "es": "White Echo"
+ },
+ "Wool Fuzz": {
+  "en": "Wool Fuzz",
+  "es": "Wool Fuzz"
+ },
+ "write {0}:{1}": {
+  "en": "write {0}:{1}",
+  "es": "write {0}:{1}"
+ }
+}

@@ -43,9 +43,15 @@ func main() {
 
 	nav := acharNavegador()
 	if nav == "" {
-		aviso("Não encontrei o Google Chrome, o Microsoft Edge, o Brave nem o Chromium.\n\n" +
-			"O Aurora RIG vai abrir no navegador padrão, mas o pedal só conecta num desses (o Safari não tem Web MIDI). " +
-			"Instale um deles e abra o app de novo.")
+		aviso(traduz("Não encontrei o Google Chrome, o Microsoft Edge, o Brave nem o Chromium.\n\n"+
+			"O Aurora RIG vai abrir no navegador padrão, mas o pedal só conecta num desses (o Safari não tem Web MIDI). "+
+			"Instale um deles e abra o app de novo.",
+			"Google Chrome, Microsoft Edge, Brave or Chromium was not found.\n\n"+
+				"Aurora RIG will open in the default browser, but the pedal only connects in one of these (Safari has no Web MIDI). "+
+				"Install one of them and open the app again.",
+			"No encontré Google Chrome, Microsoft Edge, Brave ni Chromium.\n\n"+
+				"Aurora RIG se abrirá en el navegador predeterminado, pero el pedal solo se conecta en uno de ellos (Safari no tiene Web MIDI). "+
+				"Instala uno y abre la app de nuevo."))
 		abrirPadrao()
 		esperarPagina(sair, 3*time.Minute)
 		return
@@ -53,7 +59,7 @@ func main() {
 	cmd := exec.Command(nav, argsNavegador(dados)...)
 	inicio := time.Now()
 	if err := cmd.Start(); err != nil {
-		aviso("Não consegui abrir o navegador (" + nav + "):\n" + err.Error())
+		aviso(traduz("Não consegui abrir o navegador", "Could not open the browser", "No pude abrir el navegador") + " (" + nav + "):\n" + err.Error())
 		os.Exit(1)
 	}
 	fim := make(chan struct{})
@@ -175,6 +181,16 @@ func abrirPadrao() {
 }
 
 // aviso mostra uma caixa de mensagem (osascript no macOS; zenity ou kdialog no Linux) e escreve no terminal.
+// idiomaSistema: pelo LC_ALL, LC_MESSAGES ou LANG.
+func idiomaSistema() string {
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(k); v != "" {
+			return idiomaDeLocale(v)
+		}
+	}
+	return "pt"
+}
+
 func aviso(msg string) {
 	fmt.Fprintln(os.Stderr, titulo+": "+msg)
 	if runtime.GOOS == "darwin" {

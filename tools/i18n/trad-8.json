@@ -1,0 +1,222 @@
+{
+ "aberta": {
+  "en": "open",
+  "es": "abierta"
+ },
+ "aberto": {
+  "en": "open",
+  "es": "abierto"
+ },
+ "agudo": {
+  "en": "treble",
+  "es": "agudo"
+ },
+ "agudos": {
+  "en": "treble",
+  "es": "agudos"
+ },
+ "ambiente": {
+  "en": "ambience",
+  "es": "ambiente"
+ },
+ "apagando": {
+  "en": "erasing",
+  "es": "borrando"
+ },
+ "baixo": {
+  "en": "bass",
+  "es": "bajo"
+ },
+ "batida": {
+  "en": "strumming",
+  "es": "rasgueo"
+ },
+ "borda": {
+  "en": "edge",
+  "es": "borde"
+ },
+ "bossa": {
+  "en": "bossa",
+  "es": "bossa"
+ },
+ "brilhante": {
+  "en": "bright",
+  "es": "brillante"
+ },
+ "brilho": {
+  "en": "brightness",
+  "es": "brillo"
+ },
+ "centro": {
+  "en": "center",
+  "es": "centro"
+ },
+ "choro": {
+  "en": "choro",
+  "es": "choro"
+ },
+ "comprimido": {
+  "en": "compressed",
+  "es": "comprimido"
+ },
+ "conferindo": {
+  "en": "checking",
+  "es": "verificando"
+ },
+ "dedilhado": {
+  "en": "fingerpicking",
+  "es": "punteo"
+ },
+ "dedo": {
+  "en": "fingers",
+  "es": "dedos"
+ },
+ "desconectado": {
+  "en": "disconnected",
+  "es": "desconectado"
+ },
+ "desligado": {
+  "en": "off",
+  "es": "apagado"
+ },
+ "desligar": {
+  "en": "turn off",
+  "es": "apagar"
+ },
+ "distorcido": {
+  "en": "distorted",
+  "es": "distorsionado"
+ },
+ "equilibrado": {
+  "en": "balanced",
+  "es": "equilibrado"
+ },
+ "fechada": {
+  "en": "closed",
+  "es": "cerrada"
+ },
+ "fraco": {
+  "en": "weak",
+  "es": "débil"
+ },
+ "gabinete": {
+  "en": "cabinet",
+  "es": "gabinete"
+ },
+ "gravando": {
+  "en": "recording",
+  "es": "grabando"
+ },
+ "grave": {
+  "en": "bass",
+  "es": "grave"
+ },
+ "graves": {
+  "en": "bass",
+  "es": "graves"
+ },
+ "igreja": {
+  "en": "church",
+  "es": "iglesia"
+ },
+ "importado": {
+  "en": "imported",
+  "es": "importado"
+ },
+ "ligado": {
+  "en": "on",
+  "es": "encendido"
+ },
+ "ligar": {
+  "en": "turn on",
+  "es": "encender"
+ },
+ "limpo": {
+  "en": "clean",
+  "es": "limpio"
+ },
+ "macio": {
+  "en": "soft",
+  "es": "suave"
+ },
+ "microfone": {
+  "en": "microphone",
+  "es": "micrófono"
+ },
+ "mola": {
+  "en": "spring",
+  "es": "resorte"
+ },
+ "navegador": {
+  "en": "browser",
+  "es": "navegador"
+ },
+ "nenhum": {
+  "en": "none",
+  "es": "ninguno"
+ },
+ "nenhuma": {
+  "en": "none",
+  "es": "ninguna"
+ },
+ "palco": {
+  "en": "stage",
+  "es": "escenario"
+ },
+ "palheta": {
+  "en": "pick",
+  "es": "púa"
+ },
+ "parado": {
+  "en": "stopped",
+  "es": "detenido"
+ },
+ "pesado": {
+  "en": "heavy",
+  "es": "pesado"
+ },
+ "ponteado": {
+  "en": "picked",
+  "es": "punteado"
+ },
+ "pronto": {
+  "en": "ready",
+  "es": "listo"
+ },
+ "quente": {
+  "en": "warm",
+  "es": "cálido"
+ },
+ "recebido": {
+  "en": "received",
+  "es": "recibido"
+ },
+ "saturou": {
+  "en": "clipped",
+  "es": "saturó"
+ },
+ "seco": {
+  "en": "dry",
+  "es": "seco"
+ },
+ "suave": {
+  "en": "soft",
+  "es": "suave"
+ },
+ "vazio": {
+  "en": "empty",
+  "es": "vacío"
+ },
+ "viola": {
+  "en": "viola caipira",
+  "es": "viola caipira"
+ },
+ "vira": {
+  "en": "becomes",
+  "es": "se vuelve"
+ },
+ "editado": {
+  "en": "edited",
+  "es": "editado"
+ }
+}

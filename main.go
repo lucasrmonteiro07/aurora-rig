@@ -23,6 +23,31 @@ const (
 // paginaDoProjeto: o único endereço que o app abre no navegador do sistema (a página das versões).
 const paginaDoProjeto = "https://github.com/lucasrmonteiro07/aurora-rig/"
 
+// traduz escolhe a frase pelo idioma do sistema (os avisos do programa aparecem antes da tela do app).
+func traduz(pt, en, es string) string {
+	switch idiomaSistema() {
+	case "pt":
+		return pt
+	case "es":
+		return es
+	}
+	return en
+}
+
+// idiomaDeLocale: "pt_BR.UTF-8", "es-AR", "en_US" → "pt", "es", "en".
+func idiomaDeLocale(l string) string {
+	l = strings.ToLower(l)
+	switch {
+	case strings.HasPrefix(l, "pt"):
+		return "pt"
+	case strings.HasPrefix(l, "es"):
+		return "es"
+	case l == "" || l == "c" || l == "posix":
+		return "pt"
+	}
+	return "en"
+}
+
 func linkPermitido(u string) bool {
 	if !strings.HasPrefix(u, paginaDoProjeto) || len(u) == len(paginaDoProjeto) || strings.ContainsAny(u, ` "<>^{|}%`) || strings.Contains(u, "..") {
 		return false

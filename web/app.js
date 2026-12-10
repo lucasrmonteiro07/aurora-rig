@@ -1,3 +1,4 @@
+import { lang, setLang, LANGS } from "./i18n.js"; // primeiro: traduz a tela antes do resto aparecer
 import * as P from "./protocol.js";
 import { CubeClient, SimClient } from "./midi.js";
 import { Tuner, TUNINGS, noteFromFreq, freqOf } from "./tuner.js";
@@ -1943,6 +1944,7 @@ function renderLoop() {
   $("#loopBox").classList.toggle("rec", rec);
   $("#loopStart").setAttribute("aria-pressed", rec);
   $("#loopStart").setAttribute("aria-label", rec ? "Looper: cancelar a gravação" : n ? "Looper: gravar outra camada" : "Looper: gravar");
+  $("#loopState").dataset.s = s;
   $("#loopState").textContent = { idle: "VAZIO", arming: "CONTANDO", recording: n ? "SOBREPONDO" : "GRAVANDO", playing: "TOCANDO", stopped: "PARADO" }[s];
   $("#loopTime").textContent = `${n} camada${n === 1 ? "" : "s"}`;
   $("#loopRow1").hidden = $("#loopRow2").hidden = !n;
@@ -1997,7 +1999,7 @@ async function loopPress() {
       seconds: loopSeconds(metro.bpm, m.beats, looper.bars), at,
       onLevel: (pk) => {
         $("#loopLevel").style.transform = `scaleX(${Math.min(1, pk)})`;
-        if (looper.state === "recording" && $("#loopState").textContent === "CONTANDO") { renderLoop(); $("#loopMsg").textContent = first ? "gravando: toque!" : "gravando por cima…"; }
+        if (looper.state === "recording" && $("#loopState").dataset.s === "arming") { renderLoop(); $("#loopMsg").textContent = first ? "gravando: toque!" : "gravando por cima…"; }
       },
       onDone: () => { $("#loopMsg").textContent = "tocando: pise para pôr outra camada"; renderLoop(); },
     });
@@ -3786,6 +3788,14 @@ if (IS_MAC) {
   $("#btnRedo").title = "Refazer (⌘⇧Z)"; $("#btnRedo").setAttribute("aria-keyshortcuts", "Meta+Shift+Z");
   $("#knobResetHint").innerHTML = "<kbd>⌥</kbd>+clique ou <kbd>⌫</kbd> volta o knob ao padrão.";
 }
+
+// ------------------------------------------------------------------ idioma
+$("#lang").value = lang;
+for (const o of $("#lang").options) o.title = LANGS[o.value];
+$("#lang").addEventListener("change", async (e) => {
+  if (isDirty() && (await ask("Trocar o idioma?", "<p>O app recarrega a tela. As alterações que ainda não foram salvas no pedal continuam guardadas no app.</p>", "Trocar")) === null) { e.target.value = lang; return; }
+  setLang(e.target.value);
+});
 
 // ------------------------------------------------------------------ janela do app (Windows)
 // O AuroraRIG.exe abre a interface numa janela própria sem barra de título e expõe estas duas funções.
