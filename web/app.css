@@ -611,7 +611,7 @@ input[type="number"] { width: 80px; }
 .met-beats i.acc { width: 14px; height: 14px; }
 .met-beats i.on { background: #7dffb8; box-shadow: 0 0 10px #7dffb8; }
 .met-beats i.acc.on { background: #ffd166; box-shadow: 0 0 12px #ffd166; }
-.met-ctrls { display: grid; grid-template-columns: auto 1fr; gap: var(--s4); align-items: center; }
+.met-ctrls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4); align-items: center; }
 .met-knob { display: grid; justify-items: center; gap: var(--s1); cursor: grab; touch-action: none; user-select: none; border-radius: var(--r-md); padding: var(--s1); }
 .met-knob.drag { cursor: grabbing; }
 .met-knob svg { width: 92px; height: 92px; }
@@ -621,11 +621,11 @@ input[type="number"] { width: 80px; }
 .met-knob .ptr { stroke: #f4f6f8; transform-origin: 40px 40px; }
 .met-knob span { font: 700 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .14em; }
 .met-side { display: grid; gap: var(--s2); }
-.met-side label { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: var(--s2); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; }
-.met-side select { height: 34px; background: rgb(0 0 0 / .28); border-color: rgb(0 0 0 / .4); color: var(--ink); }
+.met-side label { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: var(--s2); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; }
+.met-side select { min-width: 0; width: 100%; height: 34px; background: rgb(0 0 0 / .28); border-color: rgb(0 0 0 / .4); color: var(--ink); }
 .met-side select option { color: var(--text); background: var(--panel); }
 .met-side input[type="range"] { accent-color: var(--brand); width: 100%; }
-.met-step { display: grid; grid-template-columns: 34px 1fr 34px; gap: var(--s1); }
+.met-step { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: var(--s1); }
 .met-step .icon-btn { width: 34px; height: 34px; font-size: 18px; color: var(--ink); border-color: rgb(0 0 0 / .4); background: rgb(0 0 0 / .22); }
 .met-step input { width: 100%; height: 34px; text-align: center; font-weight: 700; background: rgb(0 0 0 / .28); border-color: rgb(0 0 0 / .4); color: var(--ink); }
 
@@ -1380,7 +1380,7 @@ fieldset.radios label { display: flex; align-items: center; gap: var(--s2); }
 }
 
 /* ---- 1.8: delay no tempo (metrônomo) */
-.met-delay { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s1) var(--s2); }
+.met-delay { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s1) var(--s2); }
 .met-delay label { grid-column: 1; }
 .met-delay .btn { background: rgb(0 0 0 / .26); border-color: rgb(0 0 0 / .45); color: var(--ink); min-height: 34px; }
 .met-delay small { grid-column: 1 / -1; font-size: 11px; opacity: .85; }

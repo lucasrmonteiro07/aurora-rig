@@ -53,25 +53,27 @@ export function makeTranslator(dict) {
     const parts = s.split(SEP); // texto, separador, texto, …
     if (parts.length < 3) return null;
     const words = parts.filter((_, i) => i % 2 === 0), seps = parts.filter((_, i) => i % 2);
-    let out = "", hit = false;
+    let out = "", hit = false, miss = false;
     for (let i = 0; i < words.length;) {
       let found = null, j = words.length - 1;
       for (; j >= i; j--) {
         let chunk = words[i]; for (let k = i; k < j; k++) chunk += seps[k] + words[k + 1];
         if (j > i || words[i]) { const v = j === words.length - 1 && i === 0 ? null : j > i ? (exact.get(chunk.trim()) ?? null) : tr(chunk.trim()); if (v !== null) { found = v; break; } } // vários pedaços juntos: só tradução exata
       }
-      if (found !== null) { out += found; hit = true; } else { out += words[i]; j = i; }
+      if (found !== null) { out += found; hit = true; } else { out += words[i]; j = i; if (/\p{L}/u.test(words[i])) miss = true; }
       if (j < seps.length) out += seps[j];
       i = j + 1;
     }
-    return hit ? out : null;
+    return hit ? { out, miss } : null;
   }
   /** Traduz mantendo os espaços das pontas (no DOM, " de " e "de" são o mesmo texto). */
   return function t(s) {
     if (typeof s !== "string") return s;
     const core = s.replace(/\s+/g, " ").trim();
     // padrões que começam com valor ("{0}, estilo {1}") pegam quase tudo: só depois de tentar por pedaços
-    const out = tr(core, 0, false) ?? bySegments(core) ?? tr(core);
+    // se sobrar pedaço sem tradução, um padrão que cubra a frase inteira ganha
+    let out = tr(core, 0, false);
+    if (out === null) { const seg = bySegments(core); out = seg && !seg.miss ? seg.out : tr(core) ?? seg?.out ?? null; }
     if (out === null) return s;
     const lead = /^\s/.test(s) ? " " : "", trail = /\s$/.test(s) ? " " : "";
     return lead + out + trail;

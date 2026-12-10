@@ -86,8 +86,8 @@ export function isText(s) {
   if (!/[A-Za-zÀ-ú]{2}/.test(bare)) return false;
   if (/^(?!\. )[#.\[]|^[a-z][\w-]*(\s*[>+~]\s*[\w.#-]+)+$|^[\w-]+\.(js|css|json|wav|png|svg|html)$|^https?:|^(data|blob):|^[\w-]+:[\w-]+$|=>|\bfunction\b|^[\w.$]+\(/.test(bare)) return false;
   if (/[À-ú]/.test(bare)) return true; // acento: português
-  if (/\s/.test(bare)) return /[a-zA-Z]{3}/.test(bare) && !/^[\w-]+( [\w-]+)*$/.test(bare) ? true : /^[A-ZÀ-Ú]/.test(bare) || /\b(de|do|da|dos|das|o|a|e|no|na|nos|nas|com|para|sem|um|uma|não|os|as|ou|ao|aos|em|que|se|mais|muito|pelo|pela|só|até)\b/.test(bare);
-  return /^[A-ZÀ-Ú][a-zà-ú]+$/.test(bare) || /^[A-ZÀ-Ú]{3,}$/.test(bare); // Palavra / PALAVRA (rótulos de LCD)
+  if (/\s/.test(s.trim())) return /[a-zA-Z]{3}/.test(bare) && !/^[\w-]+( [\w-]+)*$/.test(bare) ? true : /^[A-ZÀ-Ú]/.test(bare) || /\b(de|do|da|dos|das|o|a|e|no|na|nos|nas|com|para|sem|um|uma|não|os|as|ou|ao|aos|em|que|se|mais|muito|pelo|pela|só|até)\b/.test(bare);
+  return /^[A-ZÀ-Ú][a-zà-ú]+(…|\.\.\.|:)?$/.test(bare) || /^[A-ZÀ-Ú]{3,}$/.test(bare); // Palavra / PALAVRA (rótulos de LCD)
 }
 
 if (process.argv[1]?.endsWith("i18n-extrair.mjs")) {

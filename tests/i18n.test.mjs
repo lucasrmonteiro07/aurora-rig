@@ -43,8 +43,10 @@ for (const lang of ["en", "es"]) {
   const ph = (s) => (s.match(/\{\d+\}/g) || []).sort().join();
   for (const [k, v] of Object.entries(tr)) assert.equal(ph(v), ph(k), `${lang}: {n} diferentes em “${k}”`);
   const known = new Set(Object.keys(tr));
-  const all = JSON.parse(readFileSync(new URL("../tools/i18n/textos.json", import.meta.url), "utf8"));
-  const missing = [...found].filter((s) => !known.has(s) && !all.includes(s));
+  // os dicionários omitem o que fica igual; as traduções revisadas ficam em tools/i18n/trad-*.json
+  const dir = new URL("../tools/i18n/", import.meta.url);
+  const all = readdirSync(dir).filter((x) => /^trad-\d+\.json$/.test(x)).flatMap((x) => Object.keys(JSON.parse(readFileSync(new URL(x, dir), "utf8"))).map((k) => k.replace(/\s+/g, " ").trim()));
+  const missing = [...found].filter((s) => !known.has(s) && !all.includes(s.replace(/\s+/g, " ").trim()));
   assert.deepEqual(missing.slice(0, 15), [], `${lang}: textos novos sem tradução (rode tools/i18n-extrair.mjs e traduza)`);
 }
 console.log("ok  dicionários");

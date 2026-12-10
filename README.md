@@ -4,11 +4,11 @@
 
 # Aurora RIG
 
+🇧🇷 **Português** · [🇺🇸 English](README.en.md) · [🇪🇸 Español](README.es.md)
+
 **Editor gratuito para as pedaleiras CUVAVE / M-VAVE CUBE Baby.**<br>
 Ajuste os knobs ao vivo, monte a pedaleira na tela, troque de timbre pelo teclado no palco
 e grave gabinetes (IR) próprios, tudo pelo cabo USB.
-
-<sub>**English:** free editor for the CUVAVE / M-VAVE CUBE Baby pedals. The app also speaks English: pick **EN** at the top right. · **Español:** editor gratuito para las pedaleras CUVAVE / M-VAVE CUBE Baby. La app también está en español: elige **ES** arriba a la derecha.</sub>
 
 [![Baixar para Windows](https://img.shields.io/badge/Baixar-Windows-2b2f36?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)
 [![Baixar para macOS](https://img.shields.io/badge/Baixar-macOS-2b2f36?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/lucasrmonteiro07/aurora-rig/releases/latest)

@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 const DIR = new URL("./i18n/", import.meta.url), OUT = new URL("../web/i18n/", import.meta.url);
 const all = {};
-for (const f of readdirSync(DIR).filter((x) => /^trad-.*\.json$/.test(x)).sort()) Object.assign(all, JSON.parse(readFileSync(new URL(f, DIR), "utf8")));
+for (const f of readdirSync(DIR).filter((x) => /^trad-.*\.json$/.test(x)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) Object.assign(all, JSON.parse(readFileSync(new URL(f, DIR), "utf8")));
 const ph = (s) => (s.match(/\{\d+\}/g) || []).sort().join();
 const bad = [];
 mkdirSync(OUT, { recursive: true });

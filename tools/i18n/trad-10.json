@@ -1,0 +1,70 @@
+{
+ "Aparelho: {0}": {
+  "en": "Device: {0}",
+  "es": "Dispositivo: {0}"
+ },
+ "Captador:": {
+  "en": "Pickup:",
+  "es": "Pastilla:"
+ },
+ "CC {0}": {
+  "en": "CC {0}",
+  "es": "CC {0}"
+ },
+ "Conectando…": {
+  "en": "Connecting…",
+  "es": "Conectando…"
+ },
+ "Gab. {0}": {
+  "en": "Cab {0}",
+  "es": "Gab. {0}"
+ },
+ "no {0}": {
+  "en": "on {0}",
+  "es": "en {0}"
+ },
+ "Pedal: {0}": {
+  "en": "Pedal: {0}",
+  "es": "Pedal: {0}"
+ },
+ "Recebido: {0}{1}": {
+  "en": "Received: {0}{1}",
+  "es": "Recibido: {0}{1}"
+ },
+ "Tecla: {0}": {
+  "en": "Key: {0}",
+  "es": "Tecla: {0}"
+ },
+ "Trocar…": {
+  "en": "Replace…",
+  "es": "Reemplazar…"
+ },
+ "de 1 a 8 toca uma resposta de caixa (IR) guardada no pedal. Aqui você troca qualquer uma por um arquivo": {
+  "en": "1 to 8 plays a cabinet response (IR) stored on the pedal. Here you can swap any of them for your own",
+  "es": "1 a 8 reproduce una respuesta de gabinete (IR) guardada en el pedal. Aquí puedes cambiar cualquiera por un archivo"
+ },
+ "seu. Antes de gravar, o app guarda a IR original e dá para voltar a ela.": {
+  "en": "file. Before writing, the app saves the original IR and you can go back to it.",
+  "es": "tuyo. Antes de grabar, la app guarda la IR original y puedes volver a ella."
+ },
+ "{0} camadas": {
+  "en": "{0} layers",
+  "es": "{0} capas"
+ },
+ "{0} camada": {
+  "en": "{0} layer",
+  "es": "{0} capa"
+ },
+ "{0} compassos": {
+  "en": "{0} bars",
+  "es": "{0} compases"
+ },
+ "{0} compasso": {
+  "en": "{0} bar",
+  "es": "{0} compás"
+ },
+ "Ambiente": {
+  "en": "Ambient",
+  "es": "Ambient"
+ }
+}
