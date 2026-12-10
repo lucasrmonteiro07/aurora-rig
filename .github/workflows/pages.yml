@@ -1,8 +1,10 @@
-# Publica a pasta web/ no GitHub Pages a cada versão (tag v*): é a versão para Android e para abrir no navegador.
+# Publica a pasta web/ no GitHub Pages quando ela muda no main: é a versão para Android e para abrir no navegador.
+# (o ambiente github-pages só aceita publicar a partir do main, não de uma tag)
 name: Pages
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
