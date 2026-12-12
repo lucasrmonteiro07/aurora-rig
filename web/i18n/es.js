@@ -1301,4 +1301,6 @@ export default {", EQ no meio e sem efeitos.":", EQ en el medio y sin efectos.",
 "O loop foi gravado em {0} BPM, {1}. Volte o CLICK a esse andamento ou apague o loop.":"El loop se grabó a {0} BPM, {1}. Vuelve el CLICK a ese tempo o borra el loop.",
 "Voltar a {0} BPM":"Volver a {0} BPM",
 "o áudio parou durante a captura":"el audio se detuvo durante la captura",
-"slot inválido":"slot no válido"};
+"slot inválido":"slot no válido",
+") e na luz acima dele para ligar/desligar o bloco (segure para trocar só enquanto segura). Knobs: arraste (com":") y en la luz de arriba para encender/apagar el bloque (mantenlo pulsado para que cambie solo mientras lo pulsas). Knobs: arrastra (con",
+"Pise no footswitch (clique) para ligar ou desligar o bloco; segure para o efeito valer só enquanto segura. A ordem é a do próprio pedal: o hardware da CUBE Baby não deixa trocar.":"Pisa el footswitch (clic) para encender o apagar el bloque; mantenlo pulsado para que el efecto valga solo mientras lo pulsas. El orden es el del propio pedal: el hardware de la CUBE Baby no permite cambiarlo."};

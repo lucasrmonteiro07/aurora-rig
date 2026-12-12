@@ -324,7 +324,10 @@ body.off-irSection .stomp[data-sec="irSection"] { filter: saturate(.35) brightne
 .stomp-foot .led { width: 9px; height: 9px; }
 .stomp-foot input:checked ~ .led, .stomp-foot .led.on { background: #ff4b4b; box-shadow: 0 0 10px #ff4b4b, 0 0 2px #fff inset; }
 .stomp-foot .metal { width: 56px; height: 56px; box-shadow: 0 0 0 5px rgb(0 0 0 / .35), 0 0 0 6px rgb(255 255 255 / .18), 0 6px 10px rgb(0 0 0 / .5); }
-.stomp-foot:active .metal { transform: scale(.93) translateY(1px); }
+.stomp-foot:active .metal, .stomp-foot.pressing .metal { transform: scale(.93) translateY(1px); }
+.fx, .stomp-foot { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fx.pressing { background: rgb(255 255 255 / .1); }
+.stomp-foot.holding .metal, .fx.holding { outline: 3px solid var(--accent); outline-offset: 4px; }
 .stomp-foot.fixed:active .metal { transform: none; }
 .stomp-foot input:focus-visible ~ .metal { outline: 2px solid #fff; outline-offset: 7px; }
 

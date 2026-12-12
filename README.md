@@ -28,7 +28,7 @@ pela tela:
 
 | | |
 |---|---|
-| **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela. Cada mudança toca no pedal na hora, antes de salvar. O app conecta sozinho quando o pedal é ligado e reconhece a versão (Guitarra, Baixo ou Violão) pelo próprio pedal. |
+| **Editor ao vivo** | Os 10 knobs e os 3 footswitches na tela: um toque liga ou desliga o bloco, e segurar troca só enquanto segura. Cada mudança toca no pedal na hora, antes de salvar. O app conecta sozinho quando o pedal é ligado e reconhece a versão (Guitarra, Baixo ou Violão) pelo próprio pedal. |
 | **Pedaleira** | Arraste um drive, uma modulação e um eco para a tábua e escolha o gabinete: o conjunto vira o preset. A tábua segue a ordem do sinal (prepara, cria o som, coloca espaço). Ao escolher, cada pedal mostra o que faz e os valores que coloca nos knobs, e cada gabinete mostra a curva e o som em palavras. |
 | **Clássicos** | 66 pedais com visual próprio (30 de guitarra, 23 de baixo e 13 de violão) que levam o timbre para perto de um som famoso, com **Comparar** antes e depois, uma dica de quando usar cada tipo de drive, busca e favoritos. |
 | **Palco** | Cenas para trocar de timbre clicando ou por teclas que você escolhe, sem pisar no pedal. Uma **pedaleira MIDI de pé** ligada ao computador (USB ou Bluetooth) também troca as cenas, passa para a próxima e liga o CLICK e o PAD: Program 1, 2, 3… já chamam as cenas 1, 2, 3, e qualquer chave (Program Change, CC ou nota) pode ser ensinada. Controladoras que imitam teclado também servem. O **repertório** guarda as músicas do culto ou do show, cada uma com as suas cenas, andamento, compasso e tom: ao trocar de música, o CLICK e o PAD já mudam juntos. |

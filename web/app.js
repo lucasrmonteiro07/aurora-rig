@@ -982,6 +982,63 @@ $("#btnCompare").addEventListener("click", () => {
 $("#amps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setParam("type", +b.dataset.type); });
 $("#cabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setParam("cabinet", +b.dataset.cab); });
 document.addEventListener("change", (e) => { const t = e.target.closest?.("[data-toggle]"); if (t) setParam(t.dataset.toggle, t.checked ? 1 : 0); });
+
+// Footswitch híbrido, como nas pedaleiras: toque rápido liga/desliga e fica assim;
+// segurar troca só enquanto segura (ao soltar volta ao que estava). Mouse, toque e Espaço.
+// O efeito de segurar não fica no Desfazer nem marca o preset como editado.
+const FOOT_HOLD_MS = 350;
+const FOOT_SEL = ".fx, .stomp-foot:not(.fixed)";
+function footDown(t, lab) {
+  const sec = t.dataset.toggle, was = state.edit[state.slot][sec] ? 1 : 0;
+  const h = { sec, was, slot: state.slot, lab, held: false, before: JSON.stringify(state.edit),
+    undo: { past: undo.past.slice(), future: undo.future.slice(), at: undo.at }, offline: store.get("offlineEdits", false) };
+  setParam(sec, was ? 0 : 1);
+  lab.classList.add("pressing");
+  h.timer = setTimeout(() => { h.held = true; lab.classList.add("holding"); }, FOOT_HOLD_MS);
+  return h;
+}
+function footUp(h) {
+  if (!h) return;
+  clearTimeout(h.timer);
+  h.lab.classList.remove("pressing", "holding");
+  // volta no preset em que foi pisado, mesmo que tenham trocado de preset enquanto segurava;
+  // não volta se outra coisa já mexeu no bloco (cena do Palco, Desfazer)
+  if (!h.held || state.edit[h.slot][h.sec] === h.was) return;
+  if (h.slot === state.slot) setParam(h.sec, h.was);
+  else { state.edit[h.slot][h.sec] = h.was; sendLive(h.slot, h.sec, h.was); persistEdit(); renderUnit(); }
+  if (JSON.stringify(state.edit) !== h.before) return; // mexeram em outra coisa enquanto segurava: fica no histórico
+  Object.assign(undo, h.undo, { base: snapshot() });
+  refreshUndo();
+  store.set("offlineEdits", h.offline);
+}
+document.addEventListener("pointerdown", (e) => {
+  const lab = e.target.closest?.(FOOT_SEL), t = lab?.querySelector("[data-toggle]");
+  if (!t || e.button !== 0) return;
+  e.preventDefault();
+  if (lab.classList.contains("pressing")) return; // segundo dedo no mesmo botão
+  t.focus({ preventScroll: true });
+  const h = footDown(t, lab);
+  lab.setPointerCapture?.(e.pointerId);
+  const evs = ["pointerup", "pointercancel", "lostpointercapture"];
+  const end = () => { evs.forEach((ev) => lab.removeEventListener(ev, end)); footUp(h); };
+  evs.forEach((ev) => lab.addEventListener(ev, end));
+});
+// o clique do mouse/toque já foi tratado no pointerdown; o do leitor de tela (detail 0) segue o caminho normal
+document.addEventListener("click", (e) => { if (e.detail > 0 && e.target.closest?.(FOOT_SEL)) e.preventDefault(); }, true);
+document.addEventListener("contextmenu", (e) => { if (e.target.closest?.(FOOT_SEL)) e.preventDefault(); });
+let footKey = null;
+document.addEventListener("keydown", (e) => {
+  const t = e.target.closest?.("[data-toggle]");
+  if (!t || e.key !== " ") return;
+  e.preventDefault();
+  if (!e.repeat && !footKey) footKey = footDown(t, t.closest(FOOT_SEL) || t);
+}, true);
+document.addEventListener("keyup", (e) => {
+  if (e.key !== " " || !footKey) return;
+  e.preventDefault();
+  const h = footKey; footKey = null; footUp(h);
+}, true);
+window.addEventListener("blur", () => { const h = footKey; footKey = null; footUp(h); });
 $("#slots").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -3287,19 +3344,21 @@ function rovingTabindex() {
   });
 }
 // Atalhos das ações mais frequentes: 1/2/3 trocam o preset, Ctrl+S salva.
+// Campo de digitação = onde a tecla escreve; a luz de um bloco (checkbox) não conta.
+const typingIn = (el) => /^(SELECT|TEXTAREA)$/.test(el?.tagName) || (el?.tagName === "INPUT" && !/^(checkbox|radio|button|range)$/.test(el.type));
 document.addEventListener("keydown", (e) => {
   if (!e.key) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!e.repeat) saveToPedal(); return; }
   // Ctrl+Z / Ctrl+Y (ou Ctrl+Shift+Z): no campo de texto fica o desfazer do próprio campo.
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === "z" || k === "y")) {
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) || $("#dlg").open || pedalBusy()) return;
+    if (typingIn(document.activeElement) || $("#dlg").open || pedalBusy()) return;
     e.preventDefault();
     undoStep(k === "y" || e.shiftKey ? 1 : -1);
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey || $("#dlg").open || pedalBusy()) return;
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
+  if (typingIn(document.activeElement)) return;
   const slot = { 1: "A", 2: "B", 3: "C" }[e.key];
   if (slot && (!$("#tab-editor").hidden || !$("#tab-board").hidden)) { state.slot = slot; renderUnit(); }
 });
