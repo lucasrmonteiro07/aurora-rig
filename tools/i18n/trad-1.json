@@ -620,8 +620,8 @@
   "it": "Dodici corde (stile Taylor 12 corde)"
  },
  "Dread Mogno": {
-  "en": "Dread Mogno",
-  "es": "Dread Mogno",
+  "en": "Mahogany Dread",
+  "es": "Dread Caoba",
   "it": "Dread Mogno"
  },
  "Drive dinâmico que responde ao volume da guitarra.": {
@@ -1325,7 +1325,7 @@
   "it": "Off"
  },
  "Ombro Caído": {
-  "en": "Ombro Caído",
+  "en": "Slope Shoulder",
   "es": "Ombro Caído",
   "it": "Ombro Caído"
  },
@@ -1420,7 +1420,7 @@
   "it": "Per avvicinarti, scrivi il corpo “Folk OM” dell’Archivio chitarre acustiche (scheda Cabinet) in un cabinet e usalo in questo suono."
  },
  "Para chegar mais perto, grave o corpo “Ombro Caído” da Base de violões (aba Gabinetes) num gabinete e use-o neste timbre.": {
-  "en": "To get closer, record the “Ombro Caído” body from the Acoustic body library (Cabinets tab) to a cabinet and use it in this tone.",
+  "en": "To get closer, record the “Slope Shoulder” body from the Acoustic body library (Cabinets tab) to a cabinet and use it in this tone.",
   "es": "Para acercarte más, graba el cuerpo “Ombro Caído” de la Base de guitarras acústicas (pestaña Gabinetes) en un gabinete y úsalo en este tono.",
   "it": "Per avvicinarti, scrivi il corpo “Ombro Caído” dell’Archivio chitarre acustiche (scheda Cabinet) in un cabinet e usalo in questo suono."
  },

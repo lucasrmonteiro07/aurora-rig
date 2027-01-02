@@ -1177,7 +1177,7 @@
  "Na base, o mais parecido é": {
   "en": "On the base, the closest is",
   "es": "En la base, lo más parecido es",
-  "it": "Nell’archivio, il più simile è"
+  "it": "Tra i modelli dell’app, il più simile è"
  },
  "Nada foi gravado.": {
   "en": "Nothing was recorded.",
@@ -1365,7 +1365,7 @@
   "it": "Il volume è sempre attivo"
  },
  "Ombro caído (estilo Gibson J-45)": {
-  "en": "Drooping shoulder (Gibson J-45 style)",
+  "en": "Slope shoulder (Gibson J-45 style)",
   "es": "Hombro caído (estilo Gibson J-45)",
   "it": "Spalle spioventi (stile Gibson J-45)"
  },
@@ -1400,8 +1400,8 @@
   "it": "Altro preset"
  },
  "ouve a entrada do pedal (“USB-Audio”) sozinho; sem ela, usa o microfone. A barra": {
-  "en": "listens to the pedal's input (“USB-Audio”) alone; without it, it uses the microphone. The bar",
-  "es": "escucha solo la entrada del pedal (“USB-Audio”); sin ella, usa el micrófono. La barra",
+  "en": "listens to the pedal's input (“USB-Audio”) automatically; without it, it uses the microphone. The bar",
+  "es": "escucha automáticamente la entrada del pedal (“USB-Audio”); sin ella, usa el micrófono. La barra",
   "it": "ascolta automaticamente l’ingresso del pedale (“USB-Audio”); senza, usa il microfono. La barra"
  },
  "Ouvir a atual": {

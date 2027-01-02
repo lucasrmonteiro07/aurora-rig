@@ -1427,7 +1427,7 @@
  "Os nomes vêm da aba Gabinetes: se você gravou uma caixa da base num gabinete, ela aparece aqui com o desenho e o som dela.{0}": {
   "en": "The names come from the Cabinets tab: if you wrote a base cabinet into a slot, it shows up here with its design and sound.{0}",
   "es": "Los nombres vienen de la pestaña Gabinetes: si grabaste una caja de la base en un gabinete, aparece aquí con su diseño y su sonido.{0}",
-  "it": "I nomi vengono dalla scheda Cabinet: se hai scritto in un cabinet un corpo dell’archivio, compare qui con il suo disegno e il suo suono.{0}"
+  "it": "I nomi vengono dalla scheda Cabinet: se hai scritto in un cabinet un modello dell’app, compare qui con il suo disegno e il suo suono.{0}"
  },
  "Os valores lidos não cabem na {0}. Confira a versão escolhida no topo antes de salvar.": {
   "en": "The values read don't fit the {0}. Check the version chosen at the top before saving.",
